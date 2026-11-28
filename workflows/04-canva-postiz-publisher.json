@@ -1,0 +1,1121 @@
+{
+  "name": "04 - Canva Postiz Publisher",
+  "nodes": [
+    {
+      "id": "n_sched",
+      "name": "Schedule Publisher",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -40,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "*/15 6-21 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "n_ewt",
+      "name": "Execute Workflow Trigger",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -40,
+        220
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "n_set",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        180,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "spreadsheetId",
+              "value": "1qtLGya59BnofBcmxJPTbU9MtL-ahvYNd6K6pyXl5DZs",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n_sheets",
+      "name": "Read Sheets",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        400,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://sheets.googleapis.com/v4/spreadsheets/{{ $json.spreadsheetId }}/values:batchGet?ranges=Config!A%3AZ&ranges=Content!A%3AZ&ranges=Schedule!A%3AZ",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api"
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2e88CChbWkj7F5rM",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "n_cfg",
+      "name": "Read Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        620,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const api = $('Read Sheets').first().json;\nconst vr = (api.valueRanges || []).find(function(v){ return String(v.range || '').indexOf('Config!') === 0; });\nconst values = (vr && vr.values) || [];\nif (values.length < 2) { return [{ json: {} }]; }\nconst headers = values[0];\nreturn values.slice(1).map(function(r){ const o = {}; headers.forEach(function(h, i){ o[h] = r[i] !== undefined ? r[i] : ''; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_content",
+      "name": "Read Content",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        620,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const api = $('Read Sheets').first().json;\nconst vr = (api.valueRanges || []).find(function(v){ return String(v.range || '').indexOf('Content!') === 0; });\nconst values = (vr && vr.values) || [];\nif (values.length < 2) { return [{ json: {} }]; }\nconst headers = values[0];\nreturn values.slice(1).map(function(r){ const o = {}; headers.forEach(function(h, i){ o[h] = r[i] !== undefined ? r[i] : ''; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_schedr",
+      "name": "Read Schedule",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        840,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const api = $('Read Sheets').first().json;\nconst vr = (api.valueRanges || []).find(function(v){ return String(v.range || '').indexOf('Schedule!') === 0; });\nconst values = (vr && vr.values) || [];\nif (values.length < 2) { return [{ json: {} }]; }\nconst headers = values[0];\nreturn values.slice(1).map(function(r){ const o = {}; headers.forEach(function(h, i){ o[h] = r[i] !== undefined ? r[i] : ''; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_due",
+      "name": "Select Due",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1060,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const cfg = {};\n$('Read Config').all().forEach(function(i){ if (i.json.key) cfg[String(i.json.key).trim()] = i.json.value; });\nconst contents = $('Read Content').all().map(function(i){ return i.json; });\nconst schedules = $('Read Schedule').all().map(function(i){ return i.json; });\nfunction wib() { return new Date(Date.now() + 7 * 3600 * 1000); }\nfunction ymd(d) { return d.toISOString().slice(0, 10); }\nconst now = wib();\nconst today = ymd(now);\nconst minutes = now.getUTCHours() * 60 + now.getUTCMinutes();\nlet force = null;\ntry { const e = $('Execute Workflow Trigger').first().json; if (e && e.content_id) force = e; } catch (err) {}\nfunction schedFor(c) { return schedules.find(function(s){ return String(s.content_id) === String(c.content_id) || s.date === c.date; }); }\nfunction mediaOf(c) { try { const m = JSON.parse(c.media_json || '[]'); return Array.isArray(m) ? m : []; } catch (e) { return []; } }\nconst out = [];\nif (force) {\n  const c = contents.find(function(x){ return String(x.content_id) === String(force.content_id); });\n  if (c && (c.status === 'approved' || c.status === 'missed')) {\n    const s = schedFor(c);\n    out.push({ json: { action: 'post', content_id: c.content_id, schedule_id: s ? s.schedule_id : '', date: c.date, platforms: c.platforms, ig_caption: c.ig_caption, thread: (function(){ try { return JSON.parse(c.threads_json || '[]'); } catch (e) { return []; } })(), media: mediaOf(c), type: 'now', dateIso: now.toISOString(), cfg: cfg, topic: s ? s.topic : '', forced: true, canva_design_ids: c.canva_design_ids || '', canva_mode: cfg.canva_mode || '', canva_api_base: cfg.canva_api_base || 'https://api.canva.com/rest/v1' } });\n  }\n} else {\n  contents.filter(function(c){ return c.date === today && c.status === 'approved'; }).forEach(function(c){\n    const s = schedFor(c);\n    if (s && s.status !== 'approved' && s.status !== 'published') return;\n    const late = minutes >= 615;\n    out.push({ json: { action: late ? 'miss' : 'post', content_id: c.content_id, schedule_id: s ? s.schedule_id : '', date: c.date, platforms: c.platforms, ig_caption: c.ig_caption, thread: (function(){ try { return JSON.parse(c.threads_json || '[]'); } catch (e) { return []; } })(), media: mediaOf(c), type: minutes >= 600 ? 'now' : 'schedule', dateIso: minutes >= 600 ? now.toISOString() : (today + 'T' + (cfg.posting_time || '10:00') + ':00+07:00'), cfg: cfg, topic: s ? s.topic : '', forced: false, canva_design_ids: c.canva_design_ids || '', canva_mode: cfg.canva_mode || '', canva_api_base: cfg.canva_api_base || 'https://api.canva.com/rest/v1' } });\n  });\n}\nif (!out.length) { return [{ json: { action: 'noop' } }]; }\nreturn out;"
+      }
+    },
+    {
+      "id": "n_sw",
+      "name": "Switch Action",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        1280,
+        0
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "r0",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "post",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "post"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "r1",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "miss",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "miss"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "r2",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "noop",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "noop"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n_int",
+      "name": "Get Integrations",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1500,
+        -120
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.cfg.postiz_base_url + '/integrations' }}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      }
+    },
+    {
+      "id": "n_map",
+      "name": "Map Channels",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1720,
+        -120
+      ],
+      "parameters": {
+        "jsCode": "const raw = $input.first().json;\nconst list = Array.isArray(raw) ? raw : (raw.integrations || raw.data || []);\nconst channels = {};\nlist.forEach(function(x){ const k = String(x.providerIdentifier || x.identifier || x.platform || x.provider || '').toLowerCase(); if (!k) return; const key = k.indexOf('instagram') === 0 ? 'instagram' : k; channels[key] = x.id; });\nconst due = $('Select Due').all().map(function(i){ return i.json; }).filter(function(x){ return x.action === 'post'; });\nreturn due.map(function(d){ return { json: Object.assign({}, d, { channels: channels }) }; });"
+      }
+    },
+    {
+      "id": "n_ifcanva",
+      "name": "Has Canva",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1940,
+        -120
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cc1",
+              "leftValue": "={{ String($json.canva_design_ids || '') }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n_cex",
+      "name": "Canva Export",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2160,
+        -260
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.canva_api_base + '/exports' }}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ design_id: String($json.canva_design_ids || '').split(',')[0], format: { type: 'png' } }) }}"
+      }
+    },
+    {
+      "id": "n_cwait",
+      "name": "Wait Export",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2380,
+        -260
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 10,
+        "unit": "seconds"
+      }
+    },
+    {
+      "id": "n_cst",
+      "name": "Canva Export Status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2600,
+        -260
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Map Channels').first().json.canva_api_base + '/exports/' + (($json.job && $json.job.id) ? $json.job.id : '') }}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      }
+    },
+    {
+      "id": "n_curls",
+      "name": "Export URLs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2820,
+        -260
+      ],
+      "parameters": {
+        "jsCode": "let base = {};\ntry { base = $('Map Channels').item.json; } catch (e) { try { base = $('Map Channels').first().json; } catch (e2) {} }\nconst j = ($json && $json.job) ? $json.job : ($json || {});\nconst urls = Array.isArray(j.urls) ? j.urls : [];\nreturn [{ json: Object.assign({}, base, { media: urls }) }];"
+      }
+    },
+    {
+      "id": "n_keep",
+      "name": "Keep Media",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return $input.all();"
+      }
+    },
+    {
+      "id": "n_init",
+      "name": "Init Media",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3040,
+        -120
+      ],
+      "parameters": {
+        "jsCode": "const sd = $getWorkflowStaticData('global');\nsd.media = [];\nreturn $input.all();"
+      }
+    },
+    {
+      "id": "n_explode",
+      "name": "Explode Media",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3260,
+        -120
+      ],
+      "parameters": {
+        "jsCode": "const out = [];\nconst items = $input.all().filter(function(i){ return i.json.content_id; });\nitems.forEach(function(i, idx){\n  const d = i.json;\n  const media = Array.isArray(d.media) ? d.media : [];\n  if (!media.length) { out.push({ json: { dueIndex: idx, mediaIndex: 0, url: '' } }); }\n  else { media.forEach(function(m, mi){ out.push({ json: { dueIndex: idx, mediaIndex: mi, url: (typeof m === 'string' ? m : (m.path || m.url || '')) } }); }); }\n});\nreturn out;"
+      }
+    },
+    {
+      "id": "n_loop",
+      "name": "Media Loop",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        3480,
+        -120
+      ],
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      }
+    },
+    {
+      "id": "n_if",
+      "name": "IF Has URL",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3700,
+        -120
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ String($json.url || '') }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n_upload",
+      "name": "Upload From URL",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3920,
+        -220
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Map Channels').first().json.cfg.postiz_base_url + '/upload-from-url' }}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ url: $json.url }) }}"
+      }
+    },
+    {
+      "id": "n_collect",
+      "name": "Collect Media",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4140,
+        -120
+      ],
+      "parameters": {
+        "jsCode": "const sd = $getWorkflowStaticData('global');\nsd.media = sd.media || [];\nlet meta = {};\ntry { meta = $('Media Loop').item.json; } catch (e) {}\nconst j = $input.first().json || {};\nif (meta.url && j.id) { sd.media.push({ dueIndex: meta.dueIndex, mediaIndex: meta.mediaIndex, id: j.id, path: j.path || meta.url }); }\nreturn [{ json: { ok: true } }];"
+      }
+    },
+    {
+      "id": "n_posts",
+      "name": "Build Posts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3700,
+        60
+      ],
+      "parameters": {
+        "jsCode": "const due = $('Map Channels').all().map(function(i){ return i.json; }).filter(function(d){ return d.content_id; });\nconst sd = $getWorkflowStaticData('global');\nconst media = sd.media || [];\nconst out = [];\ndue.forEach(function(d, idx){\n  const imgs = media.filter(function(m){ return m.dueIndex === idx; }).map(function(m){ return { id: m.id, path: m.path }; });\n  const plats = String(d.platforms || '').split(',').map(function(s){ return s.trim().toLowerCase(); });\n  const posts = [];\n  if (plats.indexOf('instagram') >= 0 && d.channels && d.channels.instagram) { posts.push({ integration: { id: d.channels.instagram }, value: [{ content: d.ig_caption || '', image: imgs }], settings: { __type: 'instagram', post_type: 'post' } }); }\n  if (plats.indexOf('threads') >= 0 && d.channels && d.channels.threads) { const th = Array.isArray(d.thread) && d.thread.length ? d.thread : [d.ig_caption || '']; posts.push({ integration: { id: d.channels.threads }, value: th.map(function(t){ return { content: t, image: [] }; }), settings: { __type: 'threads' } }); }\n  if (!posts.length) return;\n  out.push({ json: { body: { type: d.type || 'schedule', shortLink: false, date: d.dateIso, tags: [], posts: posts }, content_id: d.content_id, schedule_id: d.schedule_id, cfg: d.cfg, chatId: (d.cfg && d.cfg.telegram_chat_id) || '', topic: d.topic || '' } });\n});\nreturn out;"
+      }
+    },
+    {
+      "id": "n_create",
+      "name": "Create Post",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2820,
+        60
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.cfg.postiz_base_url + '/posts' }}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}"
+      }
+    },
+    {
+      "id": "n_result",
+      "name": "Parse Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3040,
+        60
+      ],
+      "parameters": {
+        "jsCode": "let meta = {};\ntry { meta = $('Build Posts').item.json; } catch (e) {}\nconst r = $input.first().json || {};\nconst ts = new Date().toISOString();\nconst ids = Array.isArray(r) ? r : (r.posts || [r]);\nconst group = r.group || (ids[0] && ids[0].group) || r.id || '';\nreturn [{ json: { content_id: meta.content_id, schedule_id: meta.schedule_id, chatId: meta.chatId, topic: meta.topic, status: 'queued', postiz_post_ids: JSON.stringify(ids), postiz_group_id: group, posted_at: ts, updated_at: ts, error: r.message || r.error || '' } }];"
+      }
+    },
+    {
+      "id": "n_cc",
+      "name": "Clean Content Update",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3260,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const allowed = ['content_id','status','postiz_post_ids','postiz_group_id','posted_at','error','updated_at'];\nreturn $input.all().map(function(i){ const o = {}; allowed.forEach(function(k){ if (i.json[k] !== undefined) o[k] = i.json[k]; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_uc",
+      "name": "Update Content",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3480,
+        0
+      ],
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1qtLGya59BnofBcmxJPTbU9MtL-ahvYNd6K6pyXl5DZs"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Content"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "schema": [],
+          "matchingColumns": [
+            "content_id"
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2e88CChbWkj7F5rM",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "n_cs",
+      "name": "Clean Schedule Update",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3260,
+        200
+      ],
+      "parameters": {
+        "jsCode": "const allowed = ['schedule_id','status','postiz_group_id','posted_at','updated_at'];\nreturn $input.all().map(function(i){ const o = {}; allowed.forEach(function(k){ if (i.json[k] !== undefined) o[k] = i.json[k]; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_us",
+      "name": "Update Schedule",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3480,
+        200
+      ],
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1qtLGya59BnofBcmxJPTbU9MtL-ahvYNd6K6pyXl5DZs"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Schedule"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "schema": [],
+          "matchingColumns": [
+            "schedule_id"
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2e88CChbWkj7F5rM",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "n_tg",
+      "name": "Build Telegram",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3260,
+        400
+      ],
+      "parameters": {
+        "jsCode": "const j = $('Parse Result').first().json;\nconst cfg = ($('Build Posts').first().json || {}).cfg || {};\nlet t = '*POSTIZ QUEUED*\\n\\n' + j.content_id + '\\n' + (j.topic || '') + '\\nStatus: ' + j.status;\nif (j.error) t += '\\nError: ' + j.error;\nreturn [{ json: { chatId: cfg.telegram_chat_id || j.chatId || '', text: t } }];"
+      }
+    },
+    {
+      "id": "n_send",
+      "name": "Send Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3480,
+        400
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "parse_mode": "Markdown",
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "n_miss",
+      "name": "Build Missed",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1500,
+        140
+      ],
+      "parameters": {
+        "jsCode": "const rows = $('Select Due').all().map(function(i){ return i.json; }).filter(function(x){ return x.action === 'miss'; });\nif (!rows.length) { return [{ json: { chatId: '', text: '' } }]; }\nconst cfg = rows[0].cfg || {};\nlet t = '*TERLEWAT 10:15*\\n\\nBelum diposting:\\n';\nrows.forEach(function(r){ t += '• ' + r.content_id + ' — ' + (r.topic || '') + '\\n  /post-content ' + r.content_id + '\\n'; });\nreturn [{ json: { chatId: cfg.telegram_chat_id || '', text: t } }];"
+      }
+    },
+    {
+      "id": "n_sendm",
+      "name": "Send Missed",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1720,
+        140
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "parse_mode": "Markdown",
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "n_noop",
+      "name": "Noop",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1720,
+        320
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "Schedule Publisher": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Read Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Sheets": {
+      "main": [
+        [
+          {
+            "node": "Read Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Config": {
+      "main": [
+        [
+          {
+            "node": "Read Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Content": {
+      "main": [
+        [
+          {
+            "node": "Read Schedule",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Schedule": {
+      "main": [
+        [
+          {
+            "node": "Select Due",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select Due": {
+      "main": [
+        [
+          {
+            "node": "Switch Action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch Action": {
+      "main": [
+        [
+          {
+            "node": "Get Integrations",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Missed",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Noop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Integrations": {
+      "main": [
+        [
+          {
+            "node": "Map Channels",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map Channels": {
+      "main": [
+        [
+          {
+            "node": "Has Canva",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Canva": {
+      "main": [
+        [
+          {
+            "node": "Canva Export",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Keep Media",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Canva Export": {
+      "main": [
+        [
+          {
+            "node": "Wait Export",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Export": {
+      "main": [
+        [
+          {
+            "node": "Canva Export Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Canva Export Status": {
+      "main": [
+        [
+          {
+            "node": "Export URLs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Export URLs": {
+      "main": [
+        [
+          {
+            "node": "Init Media",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep Media": {
+      "main": [
+        [
+          {
+            "node": "Init Media",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Init Media": {
+      "main": [
+        [
+          {
+            "node": "Explode Media",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Explode Media": {
+      "main": [
+        [
+          {
+            "node": "Media Loop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Media Loop": {
+      "main": [
+        [
+          {
+            "node": "Build Posts",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "IF Has URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Has URL": {
+      "main": [
+        [
+          {
+            "node": "Upload From URL",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Collect Media",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload From URL": {
+      "main": [
+        [
+          {
+            "node": "Collect Media",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect Media": {
+      "main": [
+        [
+          {
+            "node": "Media Loop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Posts": {
+      "main": [
+        [
+          {
+            "node": "Create Post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Post": {
+      "main": [
+        [
+          {
+            "node": "Parse Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Result": {
+      "main": [
+        [
+          {
+            "node": "Clean Content Update",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Clean Schedule Update",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Build Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean Content Update": {
+      "main": [
+        [
+          {
+            "node": "Update Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean Schedule Update": {
+      "main": [
+        [
+          {
+            "node": "Update Schedule",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Telegram": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Missed": {
+      "main": [
+        [
+          {
+            "node": "Send Missed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jakarta"
+  },
+  "active": false
+}

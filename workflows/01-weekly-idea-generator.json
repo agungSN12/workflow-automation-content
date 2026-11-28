@@ -1,0 +1,434 @@
+{
+  "name": "01 - Weekly Idea Generator",
+  "nodes": [
+    {
+      "id": "n_sched",
+      "name": "Schedule Weekly",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -40,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 17 * * 0"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "n_manual",
+      "name": "Manual Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        200
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "n_set",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        180,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "spreadsheetId",
+              "value": "1qtLGya59BnofBcmxJPTbU9MtL-ahvYNd6K6pyXl5DZs",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n_sheets",
+      "name": "Read Sheets",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        400,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://sheets.googleapis.com/v4/spreadsheets/{{ $json.spreadsheetId }}/values:batchGet?ranges=Config!A%3AZ&ranges=Guidelines!A%3AZ&ranges=Insights!A%3AZ&ranges=Analytics!A%3AZ",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api"
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2e88CChbWkj7F5rM",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "n_cfg",
+      "name": "Read Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        620,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const api = $('Read Sheets').first().json;\nconst vr = (api.valueRanges || []).find(function(v){ return String(v.range || '').indexOf('Config!') === 0; });\nconst values = (vr && vr.values) || [];\nif (values.length < 2) { return [{ json: {} }]; }\nconst headers = values[0];\nreturn values.slice(1).map(function(r){ const o = {}; headers.forEach(function(h, i){ o[h] = r[i] !== undefined ? r[i] : ''; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_guide",
+      "name": "Read Guidelines",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        620,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const api = $('Read Sheets').first().json;\nconst vr = (api.valueRanges || []).find(function(v){ return String(v.range || '').indexOf('Guidelines!') === 0; });\nconst values = (vr && vr.values) || [];\nif (values.length < 2) { return [{ json: {} }]; }\nconst headers = values[0];\nreturn values.slice(1).map(function(r){ const o = {}; headers.forEach(function(h, i){ o[h] = r[i] !== undefined ? r[i] : ''; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_ins",
+      "name": "Read Insights",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        840,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const api = $('Read Sheets').first().json;\nconst vr = (api.valueRanges || []).find(function(v){ return String(v.range || '').indexOf('Insights!') === 0; });\nconst values = (vr && vr.values) || [];\nif (values.length < 2) { return [{ json: {} }]; }\nconst headers = values[0];\nreturn values.slice(1).map(function(r){ const o = {}; headers.forEach(function(h, i){ o[h] = r[i] !== undefined ? r[i] : ''; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_ana",
+      "name": "Read Analytics",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1060,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const api = $('Read Sheets').first().json;\nconst vr = (api.valueRanges || []).find(function(v){ return String(v.range || '').indexOf('Analytics!') === 0; });\nconst values = (vr && vr.values) || [];\nif (values.length < 2) { return [{ json: {} }]; }\nconst headers = values[0];\nreturn values.slice(1).map(function(r){ const o = {}; headers.forEach(function(h, i){ o[h] = r[i] !== undefined ? r[i] : ''; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_ctx",
+      "name": "Build Context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const cfg = {};\n$('Read Config').all().forEach(function(i){ if (i.json.key) cfg[String(i.json.key).trim()] = i.json.value; });\nconst guides = $('Read Guidelines').all().map(function(i){ return i.json; });\nconst insights = $('Read Insights').all().map(function(i){ return i.json; }).slice(-6);\nconst analytics = $('Read Analytics').all().map(function(i){ return i.json; }).slice(-30);\nconst latest = {};\nguides.forEach(function(g){ var p = g.platform; var v = Number(g.version) || 1; if (!latest[p] || v > latest[p].version) latest[p] = { platform: p, version: v, hook_rules: g.hook_rules, structure: g.structure, caption_style: g.caption_style, hashtag_rules: g.hashtag_rules, cta_rules: g.cta_rules, visual_rules: g.visual_rules, max_chars: g.max_chars }; });\nconst prompt = [\n  'Kamu adalah content strategist media sosial berbahasa Indonesia.',\n  'Buat TEPAT 7 ide konten untuk Senin sampai Minggu minggu depan.',\n  'Balas HANYA JSON array valid, tanpa penjelasan, tanpa markdown.',\n  'Format tiap item: {\"day\":\"Senin\",\"topic\":\"...\",\"angle\":\"...\",\"format_hint\":\"single|carousel|thread\",\"platforms\":[\"instagram\",\"threads\"],\"hook\":\"...\",\"rationale\":\"...\"}',\n  '',\n  'BRAND: ' + JSON.stringify({ brand_name: cfg.brand_name, niche: cfg.niche, audience: cfg.audience, tone: cfg.tone, offer: cfg.offer, cta_link: cfg.cta_link }),\n  'GUIDELINES AKTIF: ' + JSON.stringify(latest),\n  'INSIGHTS TERAKHIR: ' + JSON.stringify(insights),\n  'PERFORMA KONTEN TERAKHIR: ' + JSON.stringify(analytics),\n  '',\n  'Aturan: topik berbeda tiap hari, campur edukasi/relatable/promosi halus, hook spesifik, dan hindari mengulang topik yang sudah ada di insights.'\n].join('\\n');\nreturn [{ json: { cfg: cfg, prompt: prompt } }];"
+      }
+    },
+    {
+      "id": "n_llm",
+      "name": "Idea LLM",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        1500,
+        0
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.prompt }}",
+        "batching": {}
+      }
+    },
+    {
+      "id": "n_model",
+      "name": "OpenRouter Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        1500,
+        220
+      ],
+      "parameters": {
+        "model": "openai/gpt-4o-mini",
+        "options": {}
+      },
+      "credentials": {
+        "openRouterApi": {
+          "id": "LAz7a5RJM1fFRn18",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "id": "n_parse",
+      "name": "Parse Ideas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1720,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const raw = String($json.text || '');\nlet arr = null;\nconst am = raw.match(/\\[[\\s\\S]*\\]/);\nif (am) { try { arr = JSON.parse(am[0]); } catch (e) {} }\nif (!arr) { const om = raw.match(/\\{[\\s\\S]*\\}/); if (om) { try { const o = JSON.parse(om[0]); arr = o.ideas || o.data || [o]; } catch (e) {} } }\nif (!Array.isArray(arr) || !arr.length) { throw new Error('AI tidak mengembalikan JSON ide yang valid. Output: ' + raw.slice(0, 400)); }\nconst cfg = $('Build Context').first().json.cfg;\nfunction wib() { return new Date(Date.now() + 7 * 3600 * 1000); }\nfunction isoWeek(d) { const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())); const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const ys = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); const w = Math.ceil(((t - ys) / 86400000 + 1) / 7); return t.getUTCFullYear() + '-W' + String(w).padStart(2, '0'); }\nconst week = isoWeek(wib());\nconst days = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];\nconst ts = new Date().toISOString();\nreturn arr.slice(0, 7).map(function(x, i) {\n  const plats = Array.isArray(x.platforms) ? x.platforms.join(',') : (x.platforms || 'instagram,threads');\n  return { json: { idea_id: 'IDEA-' + week + '-' + String(i + 1).padStart(2, '0'), week: week, day: x.day || days[i], topic: x.topic || '', angle: x.angle || '', format_hint: x.format_hint || x.format || 'single', platforms: plats, hook: x.hook || '', rationale: x.rationale || x.why || '', status: 'pending', prev_status: '', admin_note: '', deleted_at: '', delete_reason: '', restored_at: '', created_at: ts, updated_at: ts } };\n});"
+      }
+    },
+    {
+      "id": "n_save",
+      "name": "Save Ideas",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1940,
+        0
+      ],
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1qtLGya59BnofBcmxJPTbU9MtL-ahvYNd6K6pyXl5DZs"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Ideas"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "schema": [],
+          "matchingColumns": [
+            "idea_id"
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2e88CChbWkj7F5rM",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "n_tg",
+      "name": "Build Telegram",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const rows = $('Parse Ideas').all().map(function(i){ return i.json; });\nconst cfg = $('Build Context').first().json.cfg;\nconst id = $('Settings').first().json.spreadsheetId;\nconst sheetUrl = 'https://docs.google.com/spreadsheets/d/' + id + '/edit';\nlet t = '*7 IDE MINGGU ' + rows[0].week + '*\\n\\n';\nrows.forEach(function(r, i) { t += (i + 1) + '. *' + r.topic + '* (' + r.day + ')\\n   ' + r.angle + ' | ' + r.format_hint + '\\n'; });\nt += '\\nEdit di Sheet: ' + sheetUrl;\nt += '\\n\\nPerintah:\\n/idea_acc — ACC semua\\n/idea_acc 1,3 — ACC pilihan\\n/idea_edit 3 topic=...; angle=...\\n/idea_del 2\\n/ideas — lihat ulang';\nreturn [{ json: { chatId: cfg.telegram_chat_id || '', text: t } }];"
+      }
+    },
+    {
+      "id": "n_send",
+      "name": "Send Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2380,
+        0
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "parse_mode": "Markdown",
+          "appendAttribution": false
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Read Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Sheets": {
+      "main": [
+        [
+          {
+            "node": "Read Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Config": {
+      "main": [
+        [
+          {
+            "node": "Read Guidelines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Guidelines": {
+      "main": [
+        [
+          {
+            "node": "Read Insights",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Insights": {
+      "main": [
+        [
+          {
+            "node": "Read Analytics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Analytics": {
+      "main": [
+        [
+          {
+            "node": "Build Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Context": {
+      "main": [
+        [
+          {
+            "node": "Idea LLM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Idea LLM": {
+      "main": [
+        [
+          {
+            "node": "Parse Ideas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Ideas": {
+      "main": [
+        [
+          {
+            "node": "Save Ideas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Ideas": {
+      "main": [
+        [
+          {
+            "node": "Build Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Telegram": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Weekly": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Start": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Idea LLM",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jakarta"
+  },
+  "active": false
+}

@@ -1,0 +1,815 @@
+{
+  "name": "05 - Analytics Evaluation",
+  "nodes": [
+    {
+      "id": "n_sched",
+      "name": "Schedule Weekly Eval",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -40,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * 1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "n_manual",
+      "name": "Manual Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        200
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "n_set",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        180,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "spreadsheetId",
+              "value": "1qtLGya59BnofBcmxJPTbU9MtL-ahvYNd6K6pyXl5DZs",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n_sheets",
+      "name": "Read Sheets",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        400,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://sheets.googleapis.com/v4/spreadsheets/{{ $json.spreadsheetId }}/values:batchGet?ranges=Config!A%3AZ&ranges=Content!A%3AZ&ranges=Guidelines!A%3AZ&ranges=Insights!A%3AZ",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api"
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2e88CChbWkj7F5rM",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "n_cfg",
+      "name": "Read Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        620,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const api = $('Read Sheets').first().json;\nconst vr = (api.valueRanges || []).find(function(v){ return String(v.range || '').indexOf('Config!') === 0; });\nconst values = (vr && vr.values) || [];\nif (values.length < 2) { return [{ json: {} }]; }\nconst headers = values[0];\nreturn values.slice(1).map(function(r){ const o = {}; headers.forEach(function(h, i){ o[h] = r[i] !== undefined ? r[i] : ''; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_content",
+      "name": "Read Content",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        620,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const api = $('Read Sheets').first().json;\nconst vr = (api.valueRanges || []).find(function(v){ return String(v.range || '').indexOf('Content!') === 0; });\nconst values = (vr && vr.values) || [];\nif (values.length < 2) { return [{ json: {} }]; }\nconst headers = values[0];\nreturn values.slice(1).map(function(r){ const o = {}; headers.forEach(function(h, i){ o[h] = r[i] !== undefined ? r[i] : ''; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_guide",
+      "name": "Read Guidelines",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        840,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const api = $('Read Sheets').first().json;\nconst vr = (api.valueRanges || []).find(function(v){ return String(v.range || '').indexOf('Guidelines!') === 0; });\nconst values = (vr && vr.values) || [];\nif (values.length < 2) { return [{ json: {} }]; }\nconst headers = values[0];\nreturn values.slice(1).map(function(r){ const o = {}; headers.forEach(function(h, i){ o[h] = r[i] !== undefined ? r[i] : ''; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_ins",
+      "name": "Read Insights",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1060,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const api = $('Read Sheets').first().json;\nconst vr = (api.valueRanges || []).find(function(v){ return String(v.range || '').indexOf('Insights!') === 0; });\nconst values = (vr && vr.values) || [];\nif (values.length < 2) { return [{ json: {} }]; }\nconst headers = values[0];\nreturn values.slice(1).map(function(r){ const o = {}; headers.forEach(function(h, i){ o[h] = r[i] !== undefined ? r[i] : ''; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_pick",
+      "name": "Select Posts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const cfg = {};\n$('Read Config').all().forEach(function(i){ if (i.json.key) cfg[String(i.json.key).trim()] = i.json.value; });\nconst contents = $('Read Content').all().map(function(i){ return i.json; });\nfunction wib() { return new Date(Date.now() + 7 * 3600 * 1000); }\nfunction ymd(d) { return d.toISOString().slice(0, 10); }\nconst today = ymd(wib());\nconst from = ymd(new Date(wib().getTime() - 7 * 86400000));\nconst out = [];\ncontents.filter(function(c){ return c.date >= from && c.date <= today && (c.status === 'queued' || c.status === 'posted'); }).forEach(function(c){\n  let ids = [];\n  try { const p = JSON.parse(c.postiz_post_ids || '[]'); const arr = Array.isArray(p) ? p : (p.posts || []); ids = arr.map(function(x){ return (typeof x === 'string') ? x : (x.id || x.postId || ''); }).filter(Boolean); } catch (e) {}\n  if (!ids.length && c.postiz_group_id) ids = [c.postiz_group_id];\n  const plats = String(c.platforms || 'instagram,threads').split(',').map(function(s){ return s.trim().toLowerCase(); });\n  ids.forEach(function(pid, i){ out.push({ json: { cfg: cfg, content_id: c.content_id, date: c.date, post_id: pid, platform: plats[i] || plats[0] || 'instagram', ig_caption: c.ig_caption || '', topic: c.brief_json || '' } }); });\n});\nreturn out;"
+      }
+    },
+    {
+      "id": "n_init",
+      "name": "Init Stats",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1500,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const sd = $getWorkflowStaticData('global');\nsd.stats = [];\nreturn $input.all();"
+      }
+    },
+    {
+      "id": "n_loop",
+      "name": "Post Loop",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1720,
+        0
+      ],
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      }
+    },
+    {
+      "id": "n_wait",
+      "name": "Wait 3s",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1940,
+        0
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 3,
+        "unit": "seconds"
+      }
+    },
+    {
+      "id": "n_http",
+      "name": "Post Analytics",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2160,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.cfg.postiz_base_url + '/analytics/post/' + $json.post_id + '?date=7' }}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      }
+    },
+    {
+      "id": "n_collect",
+      "name": "Collect Stats",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2380,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const sd = $getWorkflowStaticData('global');\nsd.stats = sd.stats || [];\nlet meta = {};\ntry { meta = $('Post Loop').item.json; } catch (e) {}\nconst res = $input.first().json;\nsd.stats.push({ meta: meta, metrics: Array.isArray(res) ? res : [] });\nreturn [{ json: { ok: true } }];"
+      }
+    },
+    {
+      "id": "n_ig",
+      "name": "IG Analytics",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2160,
+        220
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Select Posts').first().json.cfg.postiz_base_url + '/analytics/' + $('Select Posts').first().json.cfg.instagram_integration_id + '?date=7' }}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      }
+    },
+    {
+      "id": "n_th",
+      "name": "Threads Analytics",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2380,
+        220
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Select Posts').first().json.cfg.postiz_base_url + '/analytics/' + $('Select Posts').first().json.cfg.threads_integration_id + '?date=7' }}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      }
+    },
+    {
+      "id": "n_rows",
+      "name": "Build Analytics",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2600,
+        120
+      ],
+      "parameters": {
+        "jsCode": "const sd = $getWorkflowStaticData('global');\nconst stats = sd.stats || [];\nfunction wib() { return new Date(Date.now() + 7 * 3600 * 1000); }\nconst today = wib().toISOString().slice(0, 10);\nfunction pick(metrics, label) { const m = metrics.find(function(x){ return String(x.label || '').toLowerCase().indexOf(label) >= 0; }); if (!m || !m.data || !m.data.length) return 0; const last = m.data[m.data.length - 1]; return Number(last.total) || 0; }\nconst rows = [];\nstats.forEach(function(s){\n  const m = s.metrics || [];\n  const impressions = pick(m, 'impression') || pick(m, 'view') || pick(m, 'reach');\n  const likes = pick(m, 'like');\n  const comments = pick(m, 'comment');\n  const shares = pick(m, 'share') || pick(m, 'repost');\n  const saves = pick(m, 'save') || pick(m, 'bookmark');\n  const followers = pick(m, 'follower');\n  const er = impressions > 0 ? Math.round(((likes + comments + shares + saves) / impressions) * 10000) / 100 : 0;\n  rows.push({ date: s.meta.date || today, platform: s.meta.platform || '', post_id: s.meta.post_id || '', content_id: s.meta.content_id || '', impressions: impressions, likes: likes, comments: comments, shares: shares, saves: saves, followers: followers, engagement_rate: er, raw_json: JSON.stringify(m), created_at: new Date().toISOString() });\n});\nfunction platformRows(nodeName, platform) { let arr = []; try { const j = $(nodeName).first().json; arr = Array.isArray(j) ? j : []; } catch (e) {} if (!arr.length) return; const p = {}; arr.forEach(function(x){ const d = x.data && x.data.length ? x.data[x.data.length - 1] : null; if (d) p[String(x.label || '').toLowerCase()] = Number(d.total) || 0; }); rows.push({ date: today, platform: platform, post_id: '', content_id: '', impressions: p['impressions'] || p['views'] || 0, likes: p['likes'] || 0, comments: p['comments'] || 0, shares: p['shares'] || 0, saves: p['saves'] || 0, followers: p['followers'] || 0, engagement_rate: 0, raw_json: JSON.stringify(arr), created_at: new Date().toISOString() }); }\nplatformRows('IG Analytics', 'instagram');\nplatformRows('Threads Analytics', 'threads');\nreturn rows.map(function(r){ return { json: r }; });"
+      }
+    },
+    {
+      "id": "n_savea",
+      "name": "Save Analytics",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2820,
+        0
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1qtLGya59BnofBcmxJPTbU9MtL-ahvYNd6K6pyXl5DZs"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Analytics"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "schema": []
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2e88CChbWkj7F5rM",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "n_prompt",
+      "name": "Build Eval Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2820,
+        240
+      ],
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(function(i){ return i.json; });\nconst guides = $('Read Guidelines').all().map(function(i){ return i.json; });\nconst insights = $('Read Insights').all().map(function(i){ return i.json; }).slice(-4);\nconst prompt = ['Kamu analis performa media sosial.','Analisis data 7 hari berikut dan beri evaluasi jujur.','DATA: ' + JSON.stringify(rows),'GUIDELINES SAAT INI: ' + JSON.stringify(guides),'INSIGHTS SEBELUMNYA: ' + JSON.stringify(insights),'','Balas HANYA JSON valid: {\"summary\":\"...\",\"top_content\":\"...\",\"patterns\":[\"...\"],\"recommendations\":[\"...\"],\"guideline_updates\":[{\"platform\":\"instagram\",\"max_chars\":2200,\"hook_rules\":\"...\",\"structure\":\"...\",\"caption_style\":\"...\",\"hashtag_rules\":\"...\",\"cta_rules\":\"...\",\"visual_rules\":\"...\",\"notes\":\"...\"}]}'].join('\\n');\nreturn [{ json: { prompt: prompt, rows: rows } }];"
+      }
+    },
+    {
+      "id": "n_llm",
+      "name": "Eval LLM",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        3040,
+        240
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.prompt }}",
+        "batching": {}
+      }
+    },
+    {
+      "id": "n_model",
+      "name": "Eval Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        3040,
+        460
+      ],
+      "parameters": {
+        "model": "openai/gpt-4o-mini",
+        "options": {}
+      },
+      "credentials": {
+        "openRouterApi": {
+          "id": "LAz7a5RJM1fFRn18",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "id": "n_eval",
+      "name": "Parse Eval",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3260,
+        240
+      ],
+      "parameters": {
+        "jsCode": "function parse(text) { const s = String(text || ''); const o = s.match(/\\{[\\s\\S]*\\}/); if (o) { try { return JSON.parse(o[0]); } catch (e) {} } return null; }\nconst e = parse($json.text) || {};\nconst guides = $('Read Guidelines').all().map(function(i){ return i.json; });\nfunction wib() { return new Date(Date.now() + 7 * 3600 * 1000); }\nfunction isoWeek(d) { const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())); const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const ys = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); const w = Math.ceil(((t - ys) / 86400000 + 1) / 7); return t.getUTCFullYear() + '-W' + String(w).padStart(2, '0'); }\nconst week = isoWeek(wib());\nconst ts = new Date().toISOString();\nconst updates = Array.isArray(e.guideline_updates) ? e.guideline_updates : [];\nconst vers = {};\nguides.forEach(function(g){ const v = Number(g.version) || 1; vers[g.platform] = Math.max(vers[g.platform] || 0, v); });\nconst guidelineRows = updates.map(function(u){ const p = String(u.platform || 'instagram'); const v = (vers[p] || 0) + 1; vers[p] = v; const prefix = p === 'instagram' ? 'IG' : 'TH'; return { guideline_id: 'GUIDE-' + prefix + '-v' + v, platform: p, version: v, active: 'TRUE', max_chars: u.max_chars || '', hook_rules: u.hook_rules || '', structure: u.structure || '', caption_style: u.caption_style || '', hashtag_rules: u.hashtag_rules || '', cta_rules: u.cta_rules || '', visual_rules: u.visual_rules || '', notes: u.notes || '', created_at: ts }; });\nconst insight = { week: week, summary: e.summary || '', top_content: e.top_content || '', patterns_json: JSON.stringify(e.patterns || []), recommendations_json: JSON.stringify(e.recommendations || []), applied: 'FALSE', created_at: ts };\nlet tg = '*EVALUASI MINGGUAN ' + week + '*\\n\\n' + (e.summary || '') + '\\n\\n*Top konten:* ' + (e.top_content || '-') + '\\n\\n*Pola:*\\n' + (e.patterns || []).map(function(x){ return '• ' + x; }).join('\\n') + '\\n\\n*Rekomendasi:*\\n' + (e.recommendations || []).map(function(x){ return '• ' + x; }).join('\\n');\nlet chatId = ''; try { chatId = $('Read Config').all().filter(function(i){ return i.json.key === 'telegram_chat_id'; })[0].json.value || ''; } catch (err) {}\nreturn [{ json: { insight: insight, guidelines: guidelineRows, chatId: chatId, text: tg } }];"
+      }
+    },
+    {
+      "id": "n_ci",
+      "name": "Clean Insight",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3480,
+        120
+      ],
+      "parameters": {
+        "jsCode": "const it = $input.first().json;\nreturn [{ json: it.insight }];"
+      }
+    },
+    {
+      "id": "n_savei",
+      "name": "Save Insights",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3700,
+        120
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1qtLGya59BnofBcmxJPTbU9MtL-ahvYNd6K6pyXl5DZs"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Insights"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "schema": []
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2e88CChbWkj7F5rM",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "n_cg",
+      "name": "Clean Guidelines",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3480,
+        240
+      ],
+      "parameters": {
+        "jsCode": "const it = $input.first().json;\nreturn (it.guidelines || []).map(function(g){ return { json: g }; });"
+      }
+    },
+    {
+      "id": "n_saveg",
+      "name": "Save Guidelines",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3700,
+        240
+      ],
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1qtLGya59BnofBcmxJPTbU9MtL-ahvYNd6K6pyXl5DZs"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Guidelines"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "schema": [],
+          "matchingColumns": [
+            "guideline_id"
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2e88CChbWkj7F5rM",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "n_tg",
+      "name": "Build Telegram",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3480,
+        380
+      ],
+      "parameters": {
+        "jsCode": "const it = $input.first().json;\nreturn [{ json: { chatId: it.chatId || '', text: it.text || '' } }];"
+      }
+    },
+    {
+      "id": "n_send",
+      "name": "Send Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3700,
+        380
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "parse_mode": "Markdown",
+          "appendAttribution": false
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Read Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Sheets": {
+      "main": [
+        [
+          {
+            "node": "Read Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Config": {
+      "main": [
+        [
+          {
+            "node": "Read Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Content": {
+      "main": [
+        [
+          {
+            "node": "Read Guidelines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Guidelines": {
+      "main": [
+        [
+          {
+            "node": "Read Insights",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Insights": {
+      "main": [
+        [
+          {
+            "node": "Select Posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select Posts": {
+      "main": [
+        [
+          {
+            "node": "Init Stats",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Init Stats": {
+      "main": [
+        [
+          {
+            "node": "Post Loop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Weekly Eval": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Start": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post Loop": {
+      "main": [
+        [
+          {
+            "node": "IG Analytics",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait 3s",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 3s": {
+      "main": [
+        [
+          {
+            "node": "Post Analytics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post Analytics": {
+      "main": [
+        [
+          {
+            "node": "Collect Stats",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect Stats": {
+      "main": [
+        [
+          {
+            "node": "Post Loop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IG Analytics": {
+      "main": [
+        [
+          {
+            "node": "Threads Analytics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Threads Analytics": {
+      "main": [
+        [
+          {
+            "node": "Build Analytics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Analytics": {
+      "main": [
+        [
+          {
+            "node": "Save Analytics",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Build Eval Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Eval Prompt": {
+      "main": [
+        [
+          {
+            "node": "Eval LLM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Eval Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Eval LLM",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Eval LLM": {
+      "main": [
+        [
+          {
+            "node": "Parse Eval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Eval": {
+      "main": [
+        [
+          {
+            "node": "Clean Insight",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Clean Guidelines",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Build Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean Insight": {
+      "main": [
+        [
+          {
+            "node": "Save Insights",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean Guidelines": {
+      "main": [
+        [
+          {
+            "node": "Save Guidelines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Telegram": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jakarta"
+  },
+  "active": false
+}

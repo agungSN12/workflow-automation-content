@@ -1,0 +1,790 @@
+{
+  "name": "03 - Daily Content Generator",
+  "nodes": [
+    {
+      "id": "n_sched",
+      "name": "Schedule Daily",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -40,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 7 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "n_ewt",
+      "name": "Execute Workflow Trigger",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -40,
+        220
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "n_set",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        180,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "spreadsheetId",
+              "value": "1qtLGya59BnofBcmxJPTbU9MtL-ahvYNd6K6pyXl5DZs",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n_sheets",
+      "name": "Read Sheets",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        400,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://sheets.googleapis.com/v4/spreadsheets/{{ $json.spreadsheetId }}/values:batchGet?ranges=Config!A%3AZ&ranges=Schedule!A%3AZ&ranges=Guidelines!A%3AZ&ranges=Insights!A%3AZ&ranges=Content!A%3AZ",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api"
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2e88CChbWkj7F5rM",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "n_cfg",
+      "name": "Read Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        620,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const api = $('Read Sheets').first().json;\nconst vr = (api.valueRanges || []).find(function(v){ return String(v.range || '').indexOf('Config!') === 0; });\nconst values = (vr && vr.values) || [];\nif (values.length < 2) { return [{ json: {} }]; }\nconst headers = values[0];\nreturn values.slice(1).map(function(r){ const o = {}; headers.forEach(function(h, i){ o[h] = r[i] !== undefined ? r[i] : ''; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_schedr",
+      "name": "Read Schedule",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        620,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const api = $('Read Sheets').first().json;\nconst vr = (api.valueRanges || []).find(function(v){ return String(v.range || '').indexOf('Schedule!') === 0; });\nconst values = (vr && vr.values) || [];\nif (values.length < 2) { return [{ json: {} }]; }\nconst headers = values[0];\nreturn values.slice(1).map(function(r){ const o = {}; headers.forEach(function(h, i){ o[h] = r[i] !== undefined ? r[i] : ''; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_guide",
+      "name": "Read Guidelines",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        840,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const api = $('Read Sheets').first().json;\nconst vr = (api.valueRanges || []).find(function(v){ return String(v.range || '').indexOf('Guidelines!') === 0; });\nconst values = (vr && vr.values) || [];\nif (values.length < 2) { return [{ json: {} }]; }\nconst headers = values[0];\nreturn values.slice(1).map(function(r){ const o = {}; headers.forEach(function(h, i){ o[h] = r[i] !== undefined ? r[i] : ''; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_ins",
+      "name": "Read Insights",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1060,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const api = $('Read Sheets').first().json;\nconst vr = (api.valueRanges || []).find(function(v){ return String(v.range || '').indexOf('Insights!') === 0; });\nconst values = (vr && vr.values) || [];\nif (values.length < 2) { return [{ json: {} }]; }\nconst headers = values[0];\nreturn values.slice(1).map(function(r){ const o = {}; headers.forEach(function(h, i){ o[h] = r[i] !== undefined ? r[i] : ''; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_content",
+      "name": "Read Content",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const api = $('Read Sheets').first().json;\nconst vr = (api.valueRanges || []).find(function(v){ return String(v.range || '').indexOf('Content!') === 0; });\nconst values = (vr && vr.values) || [];\nif (values.length < 2) { return [{ json: {} }]; }\nconst headers = values[0];\nreturn values.slice(1).map(function(r){ const o = {}; headers.forEach(function(h, i){ o[h] = r[i] !== undefined ? r[i] : ''; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_pick",
+      "name": "Pick Targets",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1500,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const cfg = {};\n$('Read Config').all().forEach(function(i){ if (i.json.key) cfg[String(i.json.key).trim()] = i.json.value; });\nconst schedules = $('Read Schedule').all().map(function(i){ return i.json; });\nconst contents = $('Read Content').all().map(function(i){ return i.json; });\nconst guides = $('Read Guidelines').all().map(function(i){ return i.json; });\nconst insights = $('Read Insights').all().map(function(i){ return i.json; }).slice(-5);\nconst latest = {};\nguides.forEach(function(g){ var p = g.platform; var v = Number(g.version) || 1; if (!latest[p] || v > latest[p].version) latest[p] = { platform: p, version: v, max_chars: g.max_chars, hook_rules: g.hook_rules, structure: g.structure, caption_style: g.caption_style, hashtag_rules: g.hashtag_rules, cta_rules: g.cta_rules, visual_rules: g.visual_rules }; });\nfunction wib() { return new Date(Date.now() + 7 * 3600 * 1000); }\nfunction ymd(d) { return d.toISOString().slice(0, 10); }\nconst today = ymd(wib());\nlet force = null;\ntry { const e = $('Execute Workflow Trigger').first().json; if (e && e.content_id) force = e; } catch (err) {}\nlet targets = [];\nif (force) {\n  const c = contents.find(function(x){ return String(x.content_id) === String(force.content_id); });\n  const s = schedules.find(function(x){ return String(x.content_id) === String(force.content_id); }) || (c ? schedules.find(function(x){ return x.date === c.date; }) : null);\n  if (c) targets.push({ content_id: c.content_id, date: c.date, idea_id: c.idea_id, topic: s ? s.topic : '', angle: s ? s.angle : '', format_plan: c.format || (s ? s.format_plan : 'single'), platforms: c.platforms || (s ? s.platforms : 'instagram,threads'), existing: c, platformFilter: force.platform || 'all' });\n} else {\n  schedules.filter(function(s){ return s.date === today && (s.status === 'scheduled' || s.status === 'content_ready'); }).forEach(function(s){\n    const c = contents.find(function(x){ return String(x.content_id) === String(s.content_id) || (x.date === s.date && x.status !== 'rejected'); });\n    targets.push({ content_id: s.content_id || ('CNT-' + today), date: s.date, idea_id: s.idea_id, topic: s.topic, angle: s.angle, format_plan: s.format_plan || 'single', platforms: s.platforms || 'instagram,threads', existing: c || null, platformFilter: 'all' });\n  });\n}\nif (!targets.length) { return []; }\nreturn targets.map(function(t) {\n  const prompt = [\n    'Kamu adalah content strategist senior untuk brand berikut.',\n    'BRAND: ' + JSON.stringify({ brand_name: cfg.brand_name, niche: cfg.niche, audience: cfg.audience, tone: cfg.tone, offer: cfg.offer, cta_link: cfg.cta_link }),\n    'TOPIK HARI INI: ' + t.topic,\n    'ANGLE AWAL: ' + t.angle,\n    'FORMAT SARAN: ' + t.format_plan,\n    'PLATFORM: ' + t.platforms,\n    'GUIDELINE INSTAGRAM: ' + JSON.stringify(latest.instagram || {}),\n    'GUIDELINE THREADS: ' + JSON.stringify(latest.threads || {}),\n    'INSIGHTS PERFORMA TERAKHIR: ' + JSON.stringify(insights),\n    '',\n    'Buat content brief. Balas HANYA JSON valid tanpa markdown, format:',\n    '{\"format\":\"single|carousel|thread\",\"objective\":\"...\",\"audience_pain\":\"...\",\"angle\":\"...\",\"hook\":\"...\",\"key_points\":[\"...\"],\"cta\":\"...\",\"visual_direction\":\"...\",\"slide_count\":5,\"thread_count\":4,\"do\":[\"...\"],\"dont\":[\"...\"]}'\n  ].join('\\n');\n  return { json: { content_id: t.content_id, date: t.date, idea_id: t.idea_id, topic: t.topic, angle: t.angle, format_plan: t.format_plan, platforms: t.platforms, existing: t.existing, cfg: cfg, igGuide: latest.instagram || {}, thGuide: latest.threads || {}, insights: insights, prompt: prompt } };\n});"
+      }
+    },
+    {
+      "id": "n_brief",
+      "name": "Brief LLM",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        1720,
+        0
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.prompt }}",
+        "batching": {}
+      }
+    },
+    {
+      "id": "n_m1",
+      "name": "Brief Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        1720,
+        220
+      ],
+      "parameters": {
+        "model": "openai/gpt-4o-mini",
+        "options": {}
+      },
+      "credentials": {
+        "openRouterApi": {
+          "id": "LAz7a5RJM1fFRn18",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "id": "n_pb",
+      "name": "Parse Brief",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1940,
+        0
+      ],
+      "parameters": {
+        "jsCode": "function extract(text, open, close) { const m = String(text || '').match(new RegExp(open + '[\\\\s\\\\S]*' + close)); if (!m) return null; try { return JSON.parse(m[0]); } catch (e) { return null; } }\nlet brief = extract($json.text, '\\\\{', '\\\\}');\nif (!brief || typeof brief !== 'object') brief = { format: $json.format_plan || 'single', hook: '', key_points: [], cta: '', visual_direction: '', slide_count: 5, thread_count: 4 };\nconst cfg = $json.cfg || {};\nconst igGuide = $json.igGuide || {};\nconst thGuide = $json.thGuide || {};\nconst igPrompt = ['Kamu copywriter Instagram berbahasa Indonesia.','BRAND: ' + JSON.stringify({ brand_name: cfg.brand_name, niche: cfg.niche, audience: cfg.audience, tone: cfg.tone, cta_link: cfg.cta_link }),'GUIDELINE INSTAGRAM: ' + JSON.stringify(igGuide),'BRIEF: ' + JSON.stringify(brief),'TOPIK: ' + $json.topic,'Balas HANYA JSON valid: {\"caption\":\"...\",\"slides\":[{\"slide\":1,\"text\":\"...\",\"visual\":\"...\"}]} . Jumlah slide sesuai slide_count.'].join('\\n');\nconst threadsPrompt = ['Kamu penulis Threads berbahasa Indonesia.','BRAND: ' + JSON.stringify({ brand_name: cfg.brand_name, niche: cfg.niche, audience: cfg.audience, tone: cfg.tone }),'GUIDELINE THREADS: ' + JSON.stringify(thGuide),'BRIEF: ' + JSON.stringify(brief),'TOPIK: ' + $json.topic,'Balas HANYA JSON array string, 3-6 post thread, tiap string maksimal 500 karakter. Contoh: [\"1/ ...\",\"2/ ...\"]'].join('\\n');\nreturn [{ json: Object.assign({}, $json, { brief: brief, igPrompt: igPrompt, threadsPrompt: threadsPrompt }) }];"
+      }
+    },
+    {
+      "id": "n_ig",
+      "name": "IG Content",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        2160,
+        -100
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.igPrompt }}",
+        "batching": {}
+      }
+    },
+    {
+      "id": "n_m2",
+      "name": "IG Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        2160,
+        120
+      ],
+      "parameters": {
+        "model": "openai/gpt-4o-mini",
+        "options": {}
+      },
+      "credentials": {
+        "openRouterApi": {
+          "id": "LAz7a5RJM1fFRn18",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "id": "n_th",
+      "name": "Threads Content",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        2160,
+        -320
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.threadsPrompt }}",
+        "batching": {}
+      }
+    },
+    {
+      "id": "n_m3",
+      "name": "Threads Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        2160,
+        -100
+      ],
+      "parameters": {
+        "model": "openai/gpt-4o-mini",
+        "options": {}
+      },
+      "credentials": {
+        "openRouterApi": {
+          "id": "LAz7a5RJM1fFRn18",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "id": "n_merge",
+      "name": "Merge Content",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        2380,
+        -100
+      ],
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineAll",
+        "options": {}
+      }
+    },
+    {
+      "id": "n_comb",
+      "name": "Combine Content",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2600,
+        0
+      ],
+      "parameters": {
+        "jsCode": "function parseJson(text, fallback) { const s = String(text || ''); const a = s.match(/\\[[\\s\\S]*\\]/); if (a) { try { return JSON.parse(a[0]); } catch (e) {} } const o = s.match(/\\{[\\s\\S]*\\}/); if (o) { try { return JSON.parse(o[0]); } catch (e) {} } return fallback; }\nconst t = $('Pick Targets').first().json;\nconst p = $('Parse Brief').first().json;\nconst brief = p.brief || {};\nconst ig = parseJson($('IG Content').first().json.text, {});\nconst th = parseJson($('Threads Content').first().json.text, []);\nconst slides = Array.isArray(ig.slides) && ig.slides.length ? ig.slides : [{ slide: 1, text: brief.hook || t.topic || '', visual: brief.visual_direction || '' }];\nconst thread = Array.isArray(th) && th.length ? th.map(function(x){ return typeof x === 'string' ? x : (x.text || ''); }) : [brief.hook || t.topic || ''];\nconst caption = ig.caption || brief.hook || slides[0].text || '';\nconst existing = t.existing || {};\nconst ts = new Date().toISOString();\nconst cfg = t.cfg || {};\nconst canvaReady = String(cfg.canva_mode || '') === 'A' && cfg.canva_brand_template_id && String(cfg.canva_brand_template_id).indexOf('GANTI') !== 0;\nreturn [{ json: { content_id: t.content_id, date: t.date, idea_id: t.idea_id, format: brief.format || t.format_plan, platforms: t.platforms, brief_json: JSON.stringify(brief), ig_caption: caption, ig_slides_json: JSON.stringify(slides), threads_json: JSON.stringify(thread), canva_design_ids: existing.canva_design_ids || '', canva_edit_urls: existing.canva_edit_urls || '', media_json: existing.media_json || '', status: 'pending_approval', prev_status: existing.status || '', approved_at: '', postiz_post_ids: '', postiz_group_id: '', posted_at: '', error: '', deleted_at: '', delete_reason: '', restored_at: '', created_at: existing.created_at || ts, updated_at: ts, canva_requested: canvaReady, canva_brand_template_id: cfg.canva_brand_template_id || '', canva_api_base: cfg.canva_api_base || 'https://api.canva.com/rest/v1', canvaTitle: 'IG ' + t.date + ' - ' + (t.topic || 'content').slice(0, 60) } }];"
+      }
+    },
+    {
+      "id": "n_if",
+      "name": "Canva Mode A",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2600,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ String($json.canva_requested) }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n_canva",
+      "name": "Canva Create Design",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2820,
+        -120
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.canva_api_base + '/designs' }}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ type: 'brand_template', brand_template_id: $json.canva_brand_template_id, title: $json.canvaTitle }) }}"
+      }
+    },
+    {
+      "id": "n_pcanva",
+      "name": "Parse Canva",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3040,
+        -120
+      ],
+      "parameters": {
+        "jsCode": "const base = $('Combine Content').first().json;\nconst d = ($json && $json.design) ? $json.design : {};\nconst edit = d.urls && d.urls.edit_url ? d.urls.edit_url : '';\nconst id = d.id || '';\nconst err = $json && $json.message ? String($json.message) : '';\nreturn [{ json: Object.assign({}, base, { canva_design_ids: id, canva_edit_urls: edit, error: err }) }];"
+      }
+    },
+    {
+      "id": "n_nocanva",
+      "name": "No Canva",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2820,
+        120
+      ],
+      "parameters": {
+        "jsCode": "const base = $('Combine Content').first().json;\nreturn [{ json: Object.assign({}, base, { canva_design_ids: '', canva_edit_urls: '' }) }];"
+      }
+    },
+    {
+      "id": "n_clean",
+      "name": "Clean Content",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3260,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const allowed = ['content_id','date','idea_id','format','platforms','brief_json','ig_caption','ig_slides_json','threads_json','canva_design_ids','canva_edit_urls','media_json','status','prev_status','approved_at','postiz_post_ids','postiz_group_id','posted_at','error','deleted_at','delete_reason','restored_at','created_at','updated_at'];\nreturn $input.all().map(function(i){ const o = {}; allowed.forEach(function(k){ if (i.json[k] !== undefined) o[k] = i.json[k]; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_save",
+      "name": "Upsert Content",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3480,
+        0
+      ],
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1qtLGya59BnofBcmxJPTbU9MtL-ahvYNd6K6pyXl5DZs"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Content"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "schema": [],
+          "matchingColumns": [
+            "content_id"
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2e88CChbWkj7F5rM",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "n_tg",
+      "name": "Build Telegram",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3700,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const c = $('Clean Content').first().json;\nconst t = $('Pick Targets').first().json;\nconst cfg = t.cfg || {};\nconst sheetUrl = 'https://docs.google.com/spreadsheets/d/' + $('Settings').first().json.spreadsheetId + '/edit';\nconst brief = (function(){ try { return JSON.parse(c.brief_json); } catch (e) { return {}; } })();\nconst slides = (function(){ try { return JSON.parse(c.ig_slides_json); } catch (e) { return []; } })();\nconst thread = (function(){ try { return JSON.parse(c.threads_json); } catch (e) { return []; } })();\nlet msg = '*KONTEN SIAP REVIEW*\\n';\nmsg += 'ID: ' + c.content_id + '\\nTanggal: ' + c.date + '\\nFormat: ' + c.format + '\\n\\n';\nmsg += '*Hook:* ' + (brief.hook || '') + '\\n\\n*Caption IG:*\\n' + String(c.ig_caption || '').slice(0, 500) + '\\n\\n*Slide:* ' + slides.length + ' | *Thread:* ' + thread.length + ' post\\n';\nif (c.canva_edit_urls) { msg += '\\n*Canva (edit dulu):*\\n' + String(c.canva_edit_urls).split(',').join('\\n') + '\\n'; }\nmsg += '\\nSheet: ' + sheetUrl;\nmsg += '\\n\\nACC: /content_acc ' + c.content_id + '\\nRegen: /content_regen ' + c.content_id + '\\nTolak: /content_reject ' + c.content_id + ' alasan';\nreturn [{ json: { chatId: cfg.telegram_chat_id || '', text: msg } }];"
+      }
+    },
+    {
+      "id": "n_send",
+      "name": "Send Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3920,
+        0
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "parse_mode": "Markdown",
+          "appendAttribution": false
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Schedule Daily": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Read Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Sheets": {
+      "main": [
+        [
+          {
+            "node": "Read Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Config": {
+      "main": [
+        [
+          {
+            "node": "Read Schedule",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Schedule": {
+      "main": [
+        [
+          {
+            "node": "Read Guidelines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Guidelines": {
+      "main": [
+        [
+          {
+            "node": "Read Insights",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Insights": {
+      "main": [
+        [
+          {
+            "node": "Read Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Content": {
+      "main": [
+        [
+          {
+            "node": "Pick Targets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick Targets": {
+      "main": [
+        [
+          {
+            "node": "Brief LLM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Brief LLM": {
+      "main": [
+        [
+          {
+            "node": "Parse Brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Brief Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Brief LLM",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Brief": {
+      "main": [
+        [
+          {
+            "node": "IG Content",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Threads Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IG Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "IG Content",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Threads Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Threads Content",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IG Content": {
+      "main": [
+        [
+          {
+            "node": "Merge Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Threads Content": {
+      "main": [
+        [
+          {
+            "node": "Merge Content",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Content": {
+      "main": [
+        [
+          {
+            "node": "Combine Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combine Content": {
+      "main": [
+        [
+          {
+            "node": "Canva Mode A",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Canva Mode A": {
+      "main": [
+        [
+          {
+            "node": "Canva Create Design",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Canva",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Canva Create Design": {
+      "main": [
+        [
+          {
+            "node": "Parse Canva",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Canva": {
+      "main": [
+        [
+          {
+            "node": "Clean Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "No Canva": {
+      "main": [
+        [
+          {
+            "node": "Clean Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean Content": {
+      "main": [
+        [
+          {
+            "node": "Upsert Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Content": {
+      "main": [
+        [
+          {
+            "node": "Build Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Telegram": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jakarta"
+  },
+  "active": false
+}

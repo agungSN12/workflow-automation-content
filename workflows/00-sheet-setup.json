@@ -1,0 +1,217 @@
+{
+  "name": "00 - Sheet Setup",
+  "nodes": [
+    {
+      "id": "n_manual",
+      "name": "Manual Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "n_set",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "spreadsheetTitle",
+              "value": "Content OS",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n_body",
+      "name": "Build Create Body",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const title = $json.spreadsheetTitle || 'Content OS';\nconst titles = ['Config','Ideas','Schedule','Guidelines','Content','Analytics','Insights'];\nconst body = { properties: { title }, sheets: titles.map(function(t,i){ return { properties: { title: t, index: i } }; }) };\nreturn [{ json: { body } }];"
+      }
+    },
+    {
+      "id": "n_create",
+      "name": "Create Spreadsheet",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}"
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2e88CChbWkj7F5rM",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "n_extract",
+      "name": "Extract IDs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const headers = {\"Config\":[\"key\",\"value\"],\"Ideas\":[\"idea_id\",\"week\",\"day\",\"topic\",\"angle\",\"format_hint\",\"platforms\",\"hook\",\"rationale\",\"status\",\"prev_status\",\"admin_note\",\"deleted_at\",\"delete_reason\",\"restored_at\",\"created_at\",\"updated_at\"],\"Schedule\":[\"schedule_id\",\"week\",\"date\",\"day\",\"idea_id\",\"topic\",\"angle\",\"format_plan\",\"platforms\",\"post_time_ig\",\"post_time_threads\",\"status\",\"content_id\",\"postiz_group_id\",\"approved_at\",\"publish_at\",\"posted_at\",\"reminder_sent\",\"missed_reason\",\"notes\",\"created_at\",\"updated_at\"],\"Guidelines\":[\"guideline_id\",\"platform\",\"version\",\"active\",\"max_chars\",\"hook_rules\",\"structure\",\"caption_style\",\"hashtag_rules\",\"cta_rules\",\"visual_rules\",\"notes\",\"created_at\"],\"Content\":[\"content_id\",\"date\",\"idea_id\",\"format\",\"platforms\",\"brief_json\",\"ig_caption\",\"ig_slides_json\",\"threads_json\",\"canva_design_ids\",\"canva_edit_urls\",\"media_json\",\"status\",\"prev_status\",\"approved_at\",\"postiz_post_ids\",\"postiz_group_id\",\"posted_at\",\"error\",\"deleted_at\",\"delete_reason\",\"restored_at\",\"created_at\",\"updated_at\"],\"Analytics\":[\"date\",\"platform\",\"post_id\",\"content_id\",\"impressions\",\"likes\",\"comments\",\"shares\",\"saves\",\"followers\",\"engagement_rate\",\"raw_json\",\"created_at\"],\"Insights\":[\"week\",\"summary\",\"top_content\",\"patterns_json\",\"recommendations_json\",\"applied\",\"created_at\"]};\nconst configSeed = [[\"brand_name\",\"GANTI_NAMA_BRAND\"],[\"niche\",\"GANTI_NICHE\"],[\"audience\",\"GANTI_TARGET_AUDIENS\"],[\"tone\",\"ramah, santai, edukatif\"],[\"language\",\"id\"],[\"offer\",\"GANTI_PENAWARAN\"],[\"cta_link\",\"GANTI_LINK_CTA\"],[\"ig_handle\",\"@ganti_ig\"],[\"threads_handle\",\"@ganti_threads\"],[\"telegram_chat_id\",\"\"],[\"telegram_admin_id\",\"\"],[\"postiz_base_url\",\"https://GANTI-POSTIZ/api/public/v1\"],[\"postiz_api_configured\",\"FALSE\"],[\"canva_api_base\",\"https://api.canva.com/rest/v1\"],[\"canva_mode\",\"A\"],[\"canva_brand_template_id\",\"GANTI_BRAND_TEMPLATE_ID\"],[\"timezone\",\"Asia/Jakarta\"],[\"posting_time\",\"10:00\"],[\"approval_cutoff\",\"09:45\"],[\"publisher_window\",\"09:45-10:15\"],[\"manual_post_hours\",\"06:00-23:00\"],[\"image_style\",\"clean, modern, bold typography\"],[\"hashtag_policy\",\"3-5 hashtag relevan\"],[\"instagram_integration_id\",\"\"],[\"threads_integration_id\",\"\"]];\nconst guideSeed = [[\"GUIDE-IG-v1\",\"instagram\",1,\"TRUE\",2200,\"Hook 1 baris pertama harus menahan scroll, pakai angka/pertanyaan\",\"1 caption + 1 carousel 5-10 slide. Slide 1 hook, slide 2-8 isi, slide terakhir CTA.\",\"Caption ringkas, baris pendek, emoji secukupnya, CTA jelas\",\"3-5 hashtag relevan di akhir caption\",\"CTA ajak simpan/share/komen\",\"Visual bold, kontras tinggi, teks besar, konsisten brand\",\"Baseline guideline Instagram\",\"2026-01-01T00:00:00.000Z\"],[\"GUIDE-TH-v1\",\"threads\",1,\"TRUE\",500,\"Post pertama harus opini/pertanyaan tajam\",\"Thread 3-6 post, tiap post 1 ide, gunakan penomoran 1/ 2/ 3/\",\"Gaya conversational, tanpa hashtag berlebihan\",\"0-2 hashtag, prioritaskan discoverability\",\"CTA ajak balas pendapat\",\"Teks saja atau 1 gambar pendukung\",\"Baseline guideline Threads\",\"2026-01-01T00:00:00.000Z\"]];\nconst ss = $json.spreadsheetId;\nconst url = $json.spreadsheetUrl;\nif (!ss) { throw new Error('Gagal membuat spreadsheet: ' + JSON.stringify($json)); }\nconst data = Object.keys(headers).map(function(t){ return { range: t + '!A1', majorDimension: 'ROWS', values: [headers[t]] }; });\nconst cfgRange = data.find(function(d){ return d.range === 'Config!A1'; });\nconfigSeed.forEach(function(r){ cfgRange.values.push(r); });\nconst gRange = data.find(function(d){ return d.range === 'Guidelines!A1'; });\nguideSeed.forEach(function(r){ gRange.values.push(r); });\nreturn [{ json: { spreadsheetId: ss, spreadsheetUrl: url, body: { valueInputOption: 'RAW', data: data } } }];"
+      }
+    },
+    {
+      "id": "n_seed",
+      "name": "Seed Headers",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "=https://sheets.googleapis.com/v4/spreadsheets/{{ $json.spreadsheetId }}/values:batchUpdate",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}"
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2e88CChbWkj7F5rM",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "n_summary",
+      "name": "Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const id = $('Extract IDs').first().json.spreadsheetId;\nconst url = $('Extract IDs').first().json.spreadsheetUrl;\nconst text = ['Spreadsheet berhasil dibuat.', 'ID: ' + id, 'URL: ' + url, '', 'Tempel ID di node Settings workflow 01-05, lalu isi tab Config dan Guidelines.'].join('\\n');\nreturn [{ json: { spreadsheetId: id, spreadsheetUrl: url, summary: text } }];"
+      }
+    }
+  ],
+  "connections": {
+    "Manual Start": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Build Create Body",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Create Body": {
+      "main": [
+        [
+          {
+            "node": "Create Spreadsheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Spreadsheet": {
+      "main": [
+        [
+          {
+            "node": "Extract IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract IDs": {
+      "main": [
+        [
+          {
+            "node": "Seed Headers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Seed Headers": {
+      "main": [
+        [
+          {
+            "node": "Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jakarta"
+  },
+  "active": false
+}
