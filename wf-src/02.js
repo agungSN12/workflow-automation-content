@@ -164,9 +164,7 @@ const routeCode = [
   "else if (cmd === 'post_content') {",
   "  const c = findContent(parts[0]);",
   "  if (!c) { reply('Konten tidak ditemukan. Lihat /content.'); }",
-  "  else if (c.status === 'queued' || c.status === 'posted') { reply(c.content_id + ' sudah dikirim ke Postiz (' + c.status + ').'); }",
-  "  else if (c.status !== 'approved' && c.status !== 'missed') { reply(c.content_id + ' berstatus ' + c.status + '. ACC dulu: /content_acc ' + c.content_id); }",
-  "  else { out.push({ json: { action: 'exec04', content_id: c.content_id, mode: 'now', chatId: chatId } }); reply('Posting sekarang untuk ' + c.content_id + '.'); }",
+  "  else { out.push({ json: { action: 'exec04', content_id: c.content_id, mode: 'now', force: true, chatId: chatId } }); reply('Repost dimulai untuk ' + c.content_id + ' (status sebelumnya: ' + (c.status || '-') + ').'); }",
   "}",
   "else if (cmd === 'schedule_cancel') {",
   "  const arg = parts[0] || 'today';",
@@ -254,6 +252,7 @@ const nodes = [
     typeVersion: 1.2,
     position: [0, 0],
     parameters: { updates: ["message"], options: {} },
+    credentials: L.CREDS.telegram,
   },
   L.setNode(
     "n_set",
