@@ -250,6 +250,12 @@
         },
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "o93Jbm4reX9EA28J",
+          "name": "Postiz Header Auth"
+        }
       }
     },
     {
@@ -262,7 +268,7 @@
         -120
       ],
       "parameters": {
-        "jsCode": "const raw = $input.first().json;\nconst list = Array.isArray(raw) ? raw : (raw.integrations || raw.data || []);\nconst channels = {};\nlist.forEach(function(x){ const k = String(x.providerIdentifier || x.identifier || x.platform || x.provider || '').toLowerCase(); if (!k) return; const key = k.indexOf('instagram') === 0 ? 'instagram' : k; channels[key] = x.id; });\nconst due = $('Select Due').all().map(function(i){ return i.json; }).filter(function(x){ return x.action === 'post'; });\nreturn due.map(function(d){ return { json: Object.assign({}, d, { channels: channels }) }; });"
+        "jsCode": "let list = [];\n$input.all().forEach(function(i){ const j = i.json; if (Array.isArray(j)) { list = list.concat(j); } else if (j && (Array.isArray(j.integrations) || Array.isArray(j.data))) { list = list.concat(j.integrations || j.data); } else if (j && (j.id || j.identifier || j.providerIdentifier || j.provider)) { list.push(j); } });\nconst channels = {};\nlist.forEach(function(x){ if (!x) return; const k = String(x.providerIdentifier || x.identifier || x.platform || x.provider || '').toLowerCase(); if (!k) return; const key = k.indexOf('instagram') === 0 ? 'instagram' : k; if (x.id) channels[key] = x.id; });\nconst due = $('Select Due').all().map(function(i){ return i.json; }).filter(function(x){ return x.action === 'post'; });\nreturn due.map(function(d){ return { json: Object.assign({}, d, { channels: channels }) }; });"
       }
     },
     {
@@ -301,67 +307,25 @@
     {
       "id": "n_cex",
       "name": "Canva Export",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "type": "@canva/n8n-nodes-canva.canva",
+      "typeVersion": 1,
       "position": [
         2160,
         -260
       ],
       "parameters": {
-        "method": "POST",
-        "url": "={{ $json.canva_api_base + '/exports' }}",
-        "options": {
-          "response": {
-            "response": {
-              "neverError": true,
-              "responseFormat": "json"
-            }
-          }
-        },
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ design_id: String($json.canva_design_ids || '').split(',')[0], format: { type: 'png' } }) }}"
-      }
-    },
-    {
-      "id": "n_cwait",
-      "name": "Wait Export",
-      "type": "n8n-nodes-base.wait",
-      "typeVersion": 1.1,
-      "position": [
-        2380,
-        -260
-      ],
-      "parameters": {
-        "resume": "timeInterval",
-        "amount": 10,
-        "unit": "seconds"
-      }
-    },
-    {
-      "id": "n_cst",
-      "name": "Canva Export Status",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        2600,
-        -260
-      ],
-      "parameters": {
-        "method": "GET",
-        "url": "={{ $('Map Channels').first().json.canva_api_base + '/exports/' + (($json.job && $json.job.id) ? $json.job.id : '') }}",
-        "options": {
-          "response": {
-            "response": {
-              "neverError": true,
-              "responseFormat": "json"
-            }
-          }
-        },
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth"
+        "resource": "export",
+        "operation": "export",
+        "designId": "={{ String($json.canva_design_ids || \"\").split(\",\")[0] }}",
+        "format": "png",
+        "pollInterval": 2000,
+        "maxWait": 240
+      },
+      "credentials": {
+        "canvaOAuth2Api": {
+          "id": "F9aFUxB0sxaXWw3X",
+          "name": "Canva OAuth2 (Pipeline)"
+        }
       }
     },
     {
@@ -370,11 +334,11 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2820,
+        2400,
         -260
       ],
       "parameters": {
-        "jsCode": "let base = {};\ntry { base = $('Map Channels').item.json; } catch (e) { try { base = $('Map Channels').first().json; } catch (e2) {} }\nconst j = ($json && $json.job) ? $json.job : ($json || {});\nconst urls = Array.isArray(j.urls) ? j.urls : [];\nreturn [{ json: Object.assign({}, base, { media: urls }) }];"
+        "jsCode": "let base = {};\ntry { base = $('Has Canva').item.json; } catch (e) { try { base = $('Map Channels').item.json; } catch (e2) { try { base = $('Map Channels').first().json; } catch (e3) { base = {}; } } }\nconst j = ($json && $json.job) ? $json.job : ($json || {});\nconst urls = (j.result && Array.isArray(j.result.urls)) ? j.result.urls : (Array.isArray(j.urls) ? j.urls : []);\nreturn [{ json: Object.assign({}, base, { media: urls }) }];"
       }
     },
     {
@@ -488,6 +452,12 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ url: $json.url }) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "o93Jbm4reX9EA28J",
+          "name": "Postiz Header Auth"
+        }
       }
     },
     {
@@ -513,7 +483,79 @@
         60
       ],
       "parameters": {
-        "jsCode": "const due = $('Map Channels').all().map(function(i){ return i.json; }).filter(function(d){ return d.content_id; });\nconst sd = $getWorkflowStaticData('global');\nconst media = sd.media || [];\nconst out = [];\ndue.forEach(function(d, idx){\n  const imgs = media.filter(function(m){ return m.dueIndex === idx; }).map(function(m){ return { id: m.id, path: m.path }; });\n  const plats = String(d.platforms || '').split(',').map(function(s){ return s.trim().toLowerCase(); });\n  const posts = [];\n  if (plats.indexOf('instagram') >= 0 && d.channels && d.channels.instagram) { posts.push({ integration: { id: d.channels.instagram }, value: [{ content: d.ig_caption || '', image: imgs }], settings: { __type: 'instagram', post_type: 'post' } }); }\n  if (plats.indexOf('threads') >= 0 && d.channels && d.channels.threads) { const th = Array.isArray(d.thread) && d.thread.length ? d.thread : [d.ig_caption || '']; posts.push({ integration: { id: d.channels.threads }, value: th.map(function(t){ return { content: t, image: [] }; }), settings: { __type: 'threads' } }); }\n  if (!posts.length) return;\n  out.push({ json: { body: { type: d.type || 'schedule', shortLink: false, date: d.dateIso, tags: [], posts: posts }, content_id: d.content_id, schedule_id: d.schedule_id, cfg: d.cfg, chatId: (d.cfg && d.cfg.telegram_chat_id) || '', topic: d.topic || '' } });\n});\nreturn out;"
+        "jsCode": "const due = $('Map Channels').all().map(function(i){ return i.json; }).filter(function(d){ return d.content_id; });\nconst sd = $getWorkflowStaticData('global');\nconst media = sd.media || [];\nconst out = [];\ndue.forEach(function(d, idx){\n  const imgs = media.filter(function(m){ return m.dueIndex === idx; }).map(function(m){ return { id: m.id, path: m.path }; });\n  const plats = String(d.platforms || '').split(',').map(function(s){ return s.trim().toLowerCase(); });\n  const igId = (d.channels && d.channels.instagram) || (d.cfg && d.cfg.instagram_integration_id) || '';\n  const thId = (d.channels && d.channels.threads) || (d.cfg && d.cfg.threads_integration_id) || '';\n  const posts = [];\n  const missing = [];\n  if (plats.indexOf('instagram') >= 0) { if (igId) { posts.push({ integration: { id: igId }, value: [{ content: d.ig_caption || '', image: imgs }], settings: { __type: 'instagram', post_type: 'post' } }); } else { missing.push('instagram'); } }\n  if (plats.indexOf('threads') >= 0) { if (thId) { const th = Array.isArray(d.thread) && d.thread.length ? d.thread : [d.ig_caption || '']; posts.push({ integration: { id: thId }, value: th.map(function(t){ return { content: t, image: [] }; }), settings: { __type: 'threads' } }); } else { missing.push('threads'); } }\n  if (missing.length) { out.push({ json: { build_error: 'Channel Postiz belum terhubung: ' + missing.join(', ') + ' (' + d.content_id + ')', content_id: d.content_id, chatId: (d.cfg && d.cfg.telegram_chat_id) || '', topic: d.topic || '' } }); return; }\n  if (!posts.length) { out.push({ json: { build_error: 'Tidak ada platform yang bisa diposting untuk ' + d.content_id, content_id: d.content_id, chatId: (d.cfg && d.cfg.telegram_chat_id) || '', topic: d.topic || '' } }); return; }\n  out.push({ json: { body: { type: d.type || 'schedule', shortLink: false, date: d.dateIso, tags: [], posts: posts }, content_id: d.content_id, schedule_id: d.schedule_id, cfg: d.cfg, chatId: (d.cfg && d.cfg.telegram_chat_id) || '', topic: d.topic || '' } });\n});\nreturn out;"
+      }
+    },
+    {
+      "id": "n_bcheck",
+      "name": "Build Check",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3920,
+        60
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "bc1",
+              "leftValue": "={{ String($json.build_error || '') }}",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n_betg",
+      "name": "Build Error TG",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4140,
+        240
+      ],
+      "parameters": {
+        "jsCode": "const j = $input.first().json || {};\nconst text = 'POSTIZ GAGAL\\n\\n' + (j.build_error || 'unknown') + (j.topic ? '\\n' + j.topic : '');\nreturn [{ json: { chatId: j.chatId || '', text: String(text).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') } }];"
+      }
+    },
+    {
+      "id": "n_senderr",
+      "name": "Send Error Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        4360,
+        240
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "Z0cUAyunIqDTMyIS",
+          "name": "Telegram account"
+        }
       }
     },
     {
@@ -522,7 +564,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2820,
+        4360,
         60
       ],
       "parameters": {
@@ -541,6 +583,12 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($json.body) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "o93Jbm4reX9EA28J",
+          "name": "Postiz Header Auth"
+        }
       }
     },
     {
@@ -553,7 +601,7 @@
         60
       ],
       "parameters": {
-        "jsCode": "let meta = {};\ntry { meta = $('Build Posts').item.json; } catch (e) {}\nconst r = $input.first().json || {};\nconst ts = new Date().toISOString();\nconst ids = Array.isArray(r) ? r : (r.posts || [r]);\nconst group = r.group || (ids[0] && ids[0].group) || r.id || '';\nreturn [{ json: { content_id: meta.content_id, schedule_id: meta.schedule_id, chatId: meta.chatId, topic: meta.topic, status: 'queued', postiz_post_ids: JSON.stringify(ids), postiz_group_id: group, posted_at: ts, updated_at: ts, error: r.message || r.error || '' } }];"
+        "jsCode": "let meta = {};\ntry { meta = $('Build Check').item.json; } catch (e) {}\nconst r = $input.first().json || {};\nconst ts = new Date().toISOString();\nconst ids = Array.isArray(r) ? r : (r.posts || [r]);\nconst group = r.group || (ids[0] && ids[0].group) || r.id || '';\nreturn [{ json: { content_id: meta.content_id, schedule_id: meta.schedule_id, chatId: meta.chatId, topic: meta.topic, status: 'queued', postiz_post_ids: JSON.stringify(ids), postiz_group_id: group, posted_at: ts, updated_at: ts, error: r.message || r.error || '' } }];"
       }
     },
     {
@@ -668,7 +716,7 @@
         400
       ],
       "parameters": {
-        "jsCode": "const j = $('Parse Result').first().json;\nconst cfg = ($('Build Posts').first().json || {}).cfg || {};\nlet t = '*POSTIZ QUEUED*\\n\\n' + j.content_id + '\\n' + (j.topic || '') + '\\nStatus: ' + j.status;\nif (j.error) t += '\\nError: ' + j.error;\nreturn [{ json: { chatId: cfg.telegram_chat_id || j.chatId || '', text: t } }];"
+        "jsCode": "const j = $('Parse Result').first().json;\nconst cfg = ($('Build Posts').first().json || {}).cfg || {};\nlet t = 'POSTIZ QUEUED\\n\\n' + j.content_id + '\\n' + (j.topic || '') + '\\nStatus: ' + j.status;\nif (j.error) t += '\\nError: ' + j.error;\nreturn [{ json: { chatId: cfg.telegram_chat_id || j.chatId || '', text: String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') } }];"
       }
     },
     {
@@ -686,8 +734,14 @@
         "chatId": "={{ $json.chatId }}",
         "text": "={{ $json.text }}",
         "additionalFields": {
-          "parse_mode": "Markdown",
+          "parse_mode": "HTML",
           "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "Z0cUAyunIqDTMyIS",
+          "name": "Telegram account"
         }
       }
     },
@@ -701,7 +755,7 @@
         140
       ],
       "parameters": {
-        "jsCode": "const rows = $('Select Due').all().map(function(i){ return i.json; }).filter(function(x){ return x.action === 'miss'; });\nif (!rows.length) { return [{ json: { chatId: '', text: '' } }]; }\nconst cfg = rows[0].cfg || {};\nlet t = '*TERLEWAT 10:15*\\n\\nBelum diposting:\\n';\nrows.forEach(function(r){ t += '• ' + r.content_id + ' — ' + (r.topic || '') + '\\n  /post-content ' + r.content_id + '\\n'; });\nreturn [{ json: { chatId: cfg.telegram_chat_id || '', text: t } }];"
+        "jsCode": "const rows = $('Select Due').all().map(function(i){ return i.json; }).filter(function(x){ return x.action === 'miss'; });\nif (!rows.length) { return [{ json: { chatId: '', text: '' } }]; }\nconst cfg = rows[0].cfg || {};\nlet t = 'TERLEWAT 10:15\\n\\nBelum diposting:\\n';\nrows.forEach(function(r){ t += '- ' + r.content_id + ' - ' + (r.topic || '') + '\\n  /post-content ' + r.content_id + '\\n'; });\nreturn [{ json: { chatId: cfg.telegram_chat_id || '', text: String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') } }];"
       }
     },
     {
@@ -719,8 +773,14 @@
         "chatId": "={{ $json.chatId }}",
         "text": "={{ $json.text }}",
         "additionalFields": {
-          "parse_mode": "Markdown",
+          "parse_mode": "HTML",
           "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "Z0cUAyunIqDTMyIS",
+          "name": "Telegram account"
         }
       }
     },
@@ -894,28 +954,6 @@
       "main": [
         [
           {
-            "node": "Wait Export",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Wait Export": {
-      "main": [
-        [
-          {
-            "node": "Canva Export Status",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Canva Export Status": {
-      "main": [
-        [
-          {
             "node": "Export URLs",
             "type": "main",
             "index": 0
@@ -1029,7 +1067,36 @@
       "main": [
         [
           {
+            "node": "Build Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Check": {
+      "main": [
+        [
+          {
             "node": "Create Post",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Error TG",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Error TG": {
+      "main": [
+        [
+          {
+            "node": "Send Error Telegram",
             "type": "main",
             "index": 0
           }

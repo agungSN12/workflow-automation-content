@@ -7,6 +7,8 @@ const SS = '1qtLGya59BnofBcmxJPTbU9MtL-ahvYNd6K6pyXl5DZs';
 const CREDS = {
   sheets: { googleSheetsOAuth2Api: { id: '2e88CChbWkj7F5rM', name: 'Google Sheets account' } },
   openrouter: { openRouterApi: { id: 'LAz7a5RJM1fFRn18', name: 'OpenRouter account' } },
+  telegram: { telegramApi: { id: 'Z0cUAyunIqDTMyIS', name: 'Telegram account' } },
+  postiz: { httpHeaderAuth: { id: 'o93Jbm4reX9EA28J', name: 'Postiz Header Auth' } },
 };
 
 function doc() {
@@ -86,8 +88,9 @@ function telegram(id, name, pos) {
       operation: 'sendMessage',
       chatId: '={{ $json.chatId }}',
       text: '={{ $json.text }}',
-      additionalFields: { parse_mode: 'Markdown', appendAttribution: false },
+      additionalFields: { parse_mode: 'HTML', appendAttribution: false },
     },
+    credentials: CREDS.telegram,
   };
 }
 
@@ -109,7 +112,31 @@ function httpJson(id, name, pos, method, url, opts) {
   if (opts.headers) p.headerParameters = { parameters: opts.headers };
   const n = { id, name, type: 'n8n-nodes-base.httpRequest', typeVersion: 4.2, position: pos, parameters: p };
   if (opts.sheetsAuth) n.credentials = CREDS.sheets;
+  else if (opts.headerAuth) n.credentials = CREDS.postiz;
   return n;
+}
+
+function executeWorkflowNode(id, name, pos, workflowId, workflowName, opts) {
+  opts = opts || {};
+  return {
+    id,
+    name,
+    type: 'n8n-nodes-base.executeWorkflow',
+    typeVersion: 1.2,
+    position: pos,
+    parameters: {
+      source: 'database',
+      workflowId: {
+        __rl: true,
+        mode: 'list',
+        value: workflowId,
+        cachedResultName: workflowName || '',
+        cachedResultUrl: '/workflow/' + workflowId,
+      },
+      mode: opts.mode || 'once',
+      options: { waitForSubWorkflow: opts.waitForSubWorkflow === true },
+    },
+  };
 }
 
 function chain(id, name, pos, text) {
@@ -152,6 +179,8 @@ function save(file, wf) {
   console.log('wrote ' + file);
 }
 
+const CLEAN = String.raw`function clean(s){ return String(s == null ? '' : s).replace(/[\p{Extended_Pictographic}\u200d\uFE0F]/gu, '').split(String.fromCharCode(96)).join('').replace(/[*~]/g, '').replace(/(^|\n)#{1,6}\s+/g, '$1').replace(/[ \t]+\n/g, '\n').replace(/[ \t]{2,}/g, ' ').trim(); }`;
+
 function baseSettings(extra) {
   return Object.assign({ executionOrder: 'v1', timezone: 'Asia/Jakarta' }, extra || {});
 }
@@ -177,6 +206,7 @@ function codeExtract(id, name, pos, title, apiNode) {
 
 module.exports = {
   SS,
+  CLEAN,
   CREDS,
   doc,
   sheet,
@@ -189,6 +219,7 @@ module.exports = {
   setNode,
   telegram,
   httpJson,
+  executeWorkflowNode,
   chain,
   model,
   connect,

@@ -1,7 +1,10 @@
-const L = require('./lib');
+const L = require("./lib");
+
+const WF03_ID = process.env.WF03_ID || 'NRfIUJBFVcXy5a98';
+const WF04_ID = process.env.WF04_ID || 'jTMEgEM7YXY0pR8R';
 
 const routeCode = [
-  "const u = $input.first().json;",
+  "const u = $('Telegram Trigger').first().json;",
   "const msg = u.message || u.channel_post || u;",
   "const text = String(msg.text || '').trim();",
   "const chatId = msg.chat && msg.chat.id ? String(msg.chat.id) : '';",
@@ -24,8 +27,9 @@ const routeCode = [
   "const now = wib();",
   "const today = ymd(now);",
   "const ts = new Date().toISOString();",
+  L.CLEAN,
   "const out = [];",
-  "function reply(t) { out.push({ json: { action: 'reply', chatId: chatId, text: t } }); }",
+  "function reply(t) { out.push({ json: { action: 'reply', chatId: chatId, text: String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') } }); }",
   "const weeks = Array.from(new Set(ideas.map(function(i){ return i.week; }).filter(Boolean))).sort();",
   "const pendingWeeks = Array.from(new Set(ideas.filter(function(i){ return i.status === 'pending'; }).map(function(i){ return i.week; }))).sort();",
   "const activeWeek = pendingWeeks[pendingWeeks.length - 1] || weeks[weeks.length - 1] || isoWeek(now);",
@@ -41,16 +45,16 @@ const routeCode = [
   "else if (cmd === 'post' && parts[0] === 'konten') { cmd = 'post_content'; parts.shift(); }",
   "else if (cmd === 'tolak' && parts[0] === 'konten') { cmd = 'content_reject'; parts.shift(); }",
   "else if (cmd === 'regen' && parts[0] === 'konten') { cmd = 'content_regen'; parts.shift(); }",
-  "const alias = { ide: 'ideas', ideas: 'ideas', konten: 'content', content: 'content', bantu: 'help', acc_ide: 'idea_acc', acc_ideas: 'idea_acc', hapus_ide: 'idea_del', edit_ide: 'idea_edit', acc_konten: 'content_acc', tolak_konten: 'content_reject', regen_konten: 'content_regen', canva: 'content_canva', posting: 'post_content', cancel: 'schedule_cancel' };",
+  "const alias = { ide: 'ideas', ideas: 'ideas', konten: 'content', content: 'content', bantu: 'help', ideaacc: 'idea_acc', accide: 'idea_acc', accideas: 'idea_acc', ideasacc: 'idea_acc', acc_ide: 'idea_acc', acc_ideas: 'idea_acc', ideadel: 'idea_del', hapus_ide: 'idea_del', ideaedit: 'idea_edit', edit_ide: 'idea_edit', idearestore: 'idea_restore', ideaadd: 'idea_add', acc_konten: 'content_acc', contentacc: 'content_acc', tolak_konten: 'content_reject', regen_konten: 'content_regen', contentregen: 'content_regen', contentreject: 'content_reject', contentcanva: 'content_canva', postcontent: 'post_content', canva: 'content_canva', posting: 'post_content', schedulecancel: 'schedule_cancel', cancel: 'schedule_cancel' };",
   "cmd = alias[cmd] || cmd;",
-  "const helpText = ['*Perintah tersedia*', '', '/ideas — daftar ide', '/idea_acc [1,3] — ACC ide', '/idea_edit 3 topic=...; angle=...', '/idea_del 2 — hapus ide', '/idea_restore <idea_id>', '/idea_add <topik>', '', '/content — konten hari ini', '/content_acc [CNT-...]', '/content_regen [CNT-...] [ig|threads]', '/content_reject CNT-... alasan', '/content_canva [CNT-...]', '/post-content [CNT-...]', '/schedule_cancel <SCH-...|today>', '', '/status — ringkasan', '/link — spreadsheet', '/trash — item terhapus'].join('\\n');",
+  "const helpText = ['Perintah tersedia', '', '/ideas - daftar ide', '/idea_acc [1,3] - ACC ide', '/idea_edit 3 topic=...; angle=...', '/idea_del 2 - hapus ide', '/idea_restore <idea_id>', '/idea_add <topik>', '', '/content - konten hari ini', '/content_acc [CNT-...]', '/content_regen [CNT-...] [ig|threads]', '/content_reject CNT-... alasan', '/content_canva [CNT-...]', '/post-content [CNT-...]', '/schedule_cancel <SCH-...|today>', '', '/status - ringkasan', '/link - spreadsheet', '/trash - item terhapus'].join('\\n');",
   "function parseNums(arr) { const s = arr.join(' '); return (s.match(/[0-9]+/g) || []).map(Number); }",
   "function findContent(idArg) { if (idArg) { return contents.find(function(c){ return String(c.content_id) === idArg; }); } return contents.filter(function(c){ return c.date === today; }).sort(function(a, b){ return String(b.updated_at || '').localeCompare(String(a.updated_at || '')); })[0]; }",
   "if (cmd === 'help' || cmd === 'start') { reply(helpText); }",
   "else if (cmd === 'link' || cmd === 'content_sheet') { reply('Spreadsheet: ' + sheetUrl + '\\nTab Content: ' + sheetUrl + '#gid=0'); }",
   "else if (cmd === 'ideas') {",
   "  if (!activeIdeas.length) { reply('Belum ada ide untuk minggu aktif (' + activeWeek + '). Jalankan workflow 01 dulu.'); }",
-  "  else { let t = '*IDE ' + activeWeek + '*\\n\\n'; activeIdeas.forEach(function(r, i){ t += (i + 1) + '. *' + r.topic + '* (' + r.day + ') — ' + r.status + '\\n'; }); t += '\\nSheet: ' + sheetUrl; reply(t); }",
+  "  else { let t = 'IDE ' + activeWeek + '\\n\\n'; activeIdeas.forEach(function(r, i){ t += (i + 1) + '. ' + clean(r.topic) + ' (' + r.day + ') - ' + r.status + '\\n'; }); t += '\\nSheet: ' + sheetUrl; reply(t); }",
   "}",
   "else if (cmd === 'idea_acc') {",
   "  const nums = parseNums(parts);",
@@ -60,16 +64,23 @@ const routeCode = [
   "  else {",
   "    const mon = nextMonday();",
   "    const times = (cfg.posting_time || '10:00').split(':');",
-  "    let t = '*Jadwal dibuat*\\n\\n';",
+  "    let t = 'Jadwal dibuat\\n\\n';",
   "    chosen.forEach(function(idea) {",
   "      let off = dayIndex(idea.day); if (off < 0) off = 0;",
   "      let date = addDays(mon, off);",
-  "      let schedId = 'SCH-' + ymd(date);",
-  "      let n = 2; while (schedules.some(function(s){ return s.schedule_id === schedId; }) || out.some(function(o){ return o.json.schedule_id === schedId; })) { schedId = 'SCH-' + ymd(date) + '-' + n; n++; }",
+  "      const contentId = 'CNT-' + ymd(date);",
   "      const publishAt = ymd(date) + 'T' + (cfg.posting_time || '10:00') + ':00+07:00';",
+  "      const existing = schedules.find(function(s){ return String(s.content_id) === contentId || String(s.idea_id) === String(idea.idea_id); });",
   "      out.push({ json: { action: 'update_ideas', idea_id: idea.idea_id, status: 'approved', prev_status: idea.status, updated_at: ts } });",
-  "      out.push({ json: { action: 'append_schedule', schedule_id: schedId, week: idea.week, date: ymd(date), day: idea.day, idea_id: idea.idea_id, topic: idea.topic, angle: idea.angle, format_plan: idea.format_hint, platforms: idea.platforms || (cfg.platforms || 'instagram,threads'), post_time_ig: cfg.posting_time || '10:00', post_time_threads: cfg.posting_time || '10:00', status: 'scheduled', content_id: 'CNT-' + ymd(date), postiz_group_id: '', approved_at: '', publish_at: publishAt, posted_at: '', reminder_sent: false, missed_reason: '', notes: '', created_at: ts, updated_at: ts } });",
-  "      t += idea.day + ' ' + ymd(date) + ' — ' + idea.topic + '\\n';",
+  "      if (existing) {",
+  "        out.push({ json: { action: 'update_schedule', schedule_id: existing.schedule_id, week: idea.week, date: ymd(date), day: idea.day, idea_id: idea.idea_id, topic: idea.topic, angle: idea.angle, format_plan: idea.format_hint, platforms: idea.platforms || (cfg.platforms || 'instagram,threads'), post_time_ig: cfg.posting_time || '10:00', post_time_threads: cfg.posting_time || '10:00', status: 'scheduled', content_id: contentId, publish_at: publishAt, updated_at: ts } });",
+  "        t += idea.day + ' ' + ymd(date) + ' - ' + idea.topic + ' (update)' + '\\n';",
+  "      } else {",
+  "        let schedId = 'SCH-' + ymd(date);",
+  "        let n = 2; while (schedules.some(function(s){ return s.schedule_id === schedId; }) || out.some(function(o){ return o.json.schedule_id === schedId; })) { schedId = 'SCH-' + ymd(date) + '-' + n; n++; }",
+  "        out.push({ json: { action: 'append_schedule', schedule_id: schedId, week: idea.week, date: ymd(date), day: idea.day, idea_id: idea.idea_id, topic: idea.topic, angle: idea.angle, format_plan: idea.format_hint, platforms: idea.platforms || (cfg.platforms || 'instagram,threads'), post_time_ig: cfg.posting_time || '10:00', post_time_threads: cfg.posting_time || '10:00', status: 'scheduled', content_id: contentId, postiz_group_id: '', approved_at: '', publish_at: publishAt, posted_at: '', reminder_sent: false, missed_reason: '', notes: '', created_at: ts, updated_at: ts } });",
+  "        t += idea.day + ' ' + ymd(date) + ' - ' + idea.topic + '\\n';",
+  "      }",
   "    });",
   "    t += '\\nKonten digenerate 07:00 hari-H.';",
   "    reply(t);",
@@ -114,7 +125,7 @@ const routeCode = [
   "else if (cmd === 'content') {",
   "  const rows = contents.filter(function(c){ return c.date === today; });",
   "  if (!rows.length) { reply('Belum ada konten untuk hari ini (' + today + ').'); }",
-  "  else { let t = '*KONTEN ' + today + '*\\n\\n'; rows.forEach(function(c){ t += '• ' + c.content_id + ' — ' + c.status + '\\n  ' + (c.ig_caption || '').slice(0, 90) + '\\n'; }); t += '\\nSheet: ' + sheetUrl; reply(t); }",
+  "  else { let t = 'KONTEN ' + today + '\\n\\n'; rows.forEach(function(c){ t += '- ' + c.content_id + ' - ' + c.status + '\\n  ' + clean((c.ig_caption || '').slice(0, 90)) + '\\n'; }); t += '\\nSheet: ' + sheetUrl; reply(t); }",
   "}",
   "else if (cmd === 'content_acc') {",
   "  const c = findContent(parts[0]);",
@@ -125,7 +136,7 @@ const routeCode = [
   "    const sched = schedules.find(function(s){ return s.content_id === c.content_id || s.date === c.date; });",
   "    out.push({ json: { action: 'update_content', content_id: c.content_id, status: 'approved', prev_status: c.status, approved_at: ts, updated_at: ts } });",
   "    if (sched) out.push({ json: { action: 'update_schedule', schedule_id: sched.schedule_id, status: 'approved', approved_at: ts, updated_at: ts } });",
-  "    reply('✅ ' + c.content_id + ' di-ACC.\\nPosting otomatis 10:00. Jika terlewat, jalankan /post-content ' + c.content_id);",
+  "    reply(c.content_id + ' di-ACC.\\nPosting otomatis 10:00. Jika terlewat, jalankan /post-content ' + c.content_id);",
   "  }",
   "}",
   "else if (cmd === 'content_reject') {",
@@ -136,26 +147,26 @@ const routeCode = [
   "    const sched = schedules.find(function(s){ return s.content_id === c.content_id || s.date === c.date; });",
   "    out.push({ json: { action: 'update_content', content_id: c.content_id, status: 'rejected', prev_status: c.status, delete_reason: reason, deleted_at: ts, updated_at: ts } });",
   "    if (sched) out.push({ json: { action: 'update_schedule', schedule_id: sched.schedule_id, status: 'skipped', missed_reason: reason, updated_at: ts } });",
-  "    reply('❌ ' + c.content_id + ' ditolak: ' + reason);",
+  "    reply(c.content_id + ' ditolak: ' + reason);",
   "  }",
   "}",
   "else if (cmd === 'content_regen' || cmd === 'content_edit') {",
   "  const c = findContent(parts[0]);",
   "  if (!c) { reply('Format: /content_regen CNT-... [ig|threads]'); }",
-  "  else { out.push({ json: { action: 'exec03', content_id: c.content_id, platform: parts[1] || 'all', chatId: chatId } }); reply('🔄 Regenerate dimulai untuk ' + c.content_id + '.'); }",
+  "  else { out.push({ json: { action: 'exec03', content_id: c.content_id, platform: parts[1] || 'all', chatId: chatId } }); reply('Regenerate dimulai untuk ' + c.content_id + '.'); }",
   "}",
   "else if (cmd === 'content_canva') {",
   "  const c = findContent(parts[0]);",
   "  if (!c) { reply('Konten tidak ditemukan.'); }",
   "  else if (!c.canva_edit_urls) { reply('Tidak ada link Canva untuk ' + c.content_id + '. Mode Canva mungkin B/C.'); }",
-  "  else { const urls = String(c.canva_edit_urls).split(',').filter(Boolean); let t = '*Canva ' + c.content_id + '*\\n\\n'; urls.forEach(function(u, i){ t += (i + 1) + '. ' + u + '\\n'; }); reply(t); }",
+  "  else { const urls = String(c.canva_edit_urls).split(',').filter(Boolean); let t = 'Canva ' + c.content_id + '\\n\\n'; urls.forEach(function(u, i){ t += (i + 1) + '. ' + u + '\\n'; }); reply(t); }",
   "}",
   "else if (cmd === 'post_content') {",
   "  const c = findContent(parts[0]);",
   "  if (!c) { reply('Konten tidak ditemukan. Lihat /content.'); }",
   "  else if (c.status === 'queued' || c.status === 'posted') { reply(c.content_id + ' sudah dikirim ke Postiz (' + c.status + ').'); }",
   "  else if (c.status !== 'approved' && c.status !== 'missed') { reply(c.content_id + ' berstatus ' + c.status + '. ACC dulu: /content_acc ' + c.content_id); }",
-  "  else { out.push({ json: { action: 'exec04', content_id: c.content_id, mode: 'now', chatId: chatId } }); reply('🚀 Posting sekarang untuk ' + c.content_id + '.'); }",
+  "  else { out.push({ json: { action: 'exec04', content_id: c.content_id, mode: 'now', chatId: chatId } }); reply('Posting sekarang untuk ' + c.content_id + '.'); }",
   "}",
   "else if (cmd === 'schedule_cancel') {",
   "  const arg = parts[0] || 'today';",
@@ -171,111 +182,241 @@ const routeCode = [
   "  const pending = ideas.filter(function(i){ return i.status === 'pending'; }).length;",
   "  const schedToday = schedules.filter(function(s){ return s.date === today; });",
   "  const cnt = {}; contents.filter(function(c){ return c.date === today; }).forEach(function(c){ cnt[c.status] = (cnt[c.status] || 0) + 1; });",
-  "  let t = '*STATUS*\\n\\nIde pending: ' + pending + '\\nJadwal hari ini: ' + schedToday.length + '\\n' + schedToday.map(function(s){ return '• ' + s.post_time_ig + ' ' + s.topic + ' (' + s.status + ')'; }).join('\\n') + '\\n\\nKonten hari ini: ' + JSON.stringify(cnt);",
+  "  let t = 'STATUS\\n\\nIde pending: ' + pending + '\\nJadwal hari ini: ' + schedToday.length + '\\n' + schedToday.map(function(s){ return '- ' + s.post_time_ig + ' ' + clean(s.topic) + ' (' + s.status + ')'; }).join('\\n') + '\\n\\nKonten hari ini: ' + JSON.stringify(cnt);",
   "  reply(t);",
   "}",
   "else if (cmd === 'trash') {",
   "  const di = ideas.filter(function(i){ return i.status === 'deleted'; }).slice(-10);",
   "  const dc = contents.filter(function(c){ return c.status === 'rejected'; }).slice(-10);",
-  "  let t = '*TRASH (soft delete)*\\n\\nIde: ' + (di.length ? di.map(function(i){ return i.idea_id + ' ' + i.topic; }).join('\\n') : '-') + '\\n\\nKonten: ' + (dc.length ? dc.map(function(c){ return c.content_id + ' ' + c.status; }).join('\\n') : '-');",
+  "  let t = 'TRASH (soft delete)\\n\\nIde: ' + (di.length ? di.map(function(i){ return i.idea_id + ' ' + clean(i.topic); }).join('\\n') : '-') + '\\n\\nKonten: ' + (dc.length ? dc.map(function(c){ return c.content_id + ' ' + c.status; }).join('\\n') : '-');",
   "  reply(t);",
   "}",
   "else { reply('Perintah tidak dikenal.\\n\\n' + helpText); }",
   "return out.map(function(x){ return { json: x.json }; });",
-].join('\n');
+].join("\n");
 
 const cleanIdeas = [
   "const allowed = ['idea_id','week','day','topic','angle','format_hint','platforms','hook','rationale','status','prev_status','admin_note','deleted_at','delete_reason','restored_at','created_at','updated_at'];",
   "return $input.all().map(function(i){ const o = {}; allowed.forEach(function(k){ if (i.json[k] !== undefined) o[k] = i.json[k]; }); return { json: o }; });",
-].join('\n');
+].join("\n");
 
 const cleanSchedule = [
   "const allowed = ['schedule_id','week','date','day','idea_id','topic','angle','format_plan','platforms','post_time_ig','post_time_threads','status','content_id','postiz_group_id','approved_at','publish_at','posted_at','reminder_sent','missed_reason','notes','created_at','updated_at'];",
   "return $input.all().map(function(i){ const o = {}; allowed.forEach(function(k){ if (i.json[k] !== undefined) o[k] = i.json[k]; }); return { json: o }; });",
-].join('\n');
+].join("\n");
 
 const cleanContent = [
   "const allowed = ['content_id','date','idea_id','format','platforms','brief_json','ig_caption','ig_slides_json','threads_json','canva_design_ids','canva_edit_urls','media_json','status','prev_status','approved_at','postiz_post_ids','postiz_group_id','posted_at','error','deleted_at','delete_reason','restored_at','created_at','updated_at'];",
   "return $input.all().map(function(i){ const o = {}; allowed.forEach(function(k){ if (i.json[k] !== undefined) o[k] = i.json[k]; }); return { json: o }; });",
-].join('\n');
+].join("\n");
 
 function rule(key, index) {
   return {
     conditions: {
-      options: { caseSensitive: true, leftValue: '', typeValidation: 'strict', version: 2 },
-      conditions: [{ id: 'r' + index, leftValue: '={{ $json.action }}', rightValue: key, operator: { type: 'string', operation: 'equals' } }],
-      combinator: 'and',
+      options: {
+        caseSensitive: true,
+        leftValue: "",
+        typeValidation: "strict",
+        version: 2,
+      },
+      conditions: [
+        {
+          id: "r" + index,
+          leftValue: "={{ $json.action }}",
+          rightValue: key,
+          operator: { type: "string", operation: "equals" },
+        },
+      ],
+      combinator: "and",
     },
     renameOutput: true,
     outputKey: key,
   };
 }
 
-const actions = ['reply', 'update_ideas', 'append_ideas', 'append_schedule', 'update_schedule', 'update_content', 'exec03', 'exec04', 'noop'];
+const actions = [
+  "reply",
+  "update_ideas",
+  "append_ideas",
+  "append_schedule",
+  "update_schedule",
+  "update_content",
+  "exec03",
+  "exec04",
+  "noop",
+];
 
 const nodes = [
-  { id: 'n_tgt', name: 'Telegram Trigger', type: 'n8n-nodes-base.telegramTrigger', typeVersion: 1.2, position: [0, 0], parameters: { updates: ['message'], options: {} } },
-  L.setNode('n_set', 'Settings', [220, 0], [{ id: 'a1', name: 'spreadsheetId', value: L.SS, type: 'string' }]),
-  L.gsBatch('n_sheets', 'Read Sheets', [440, 0], ['Config', 'Ideas', 'Schedule', 'Content']),
-  L.codeExtract('n_cfg', 'Read Config', [660, 0], 'Config'),
-  L.codeExtract('n_ideas', 'Read Ideas', [660, 0], 'Ideas'),
-  L.codeExtract('n_sched', 'Read Schedule', [880, 0], 'Schedule'),
-  L.codeExtract('n_content', 'Read Content', [1100, 0], 'Content'),
-  L.codeNode('n_route', 'Route', [1320, 0], routeCode),
   {
-    id: 'n_switch', name: 'Switch Action', type: 'n8n-nodes-base.switch', typeVersion: 3, position: [1540, 0],
-    parameters: { rules: { values: actions.map(function(a, i){ return rule(a, i); }) }, options: {} },
+    id: "n_tgt",
+    name: "Telegram Trigger",
+    type: "n8n-nodes-base.telegramTrigger",
+    typeVersion: 1.2,
+    position: [0, 0],
+    parameters: { updates: ["message"], options: {} },
   },
-  L.codeNode('n_ci', 'Clean Ideas', [1760, -300], cleanIdeas),
-  L.gsWrite('n_ui', 'Update Ideas', [1980, -300], 'Ideas', 'appendOrUpdate', 'idea_id'),
-  L.codeNode('n_cia', 'Clean Ideas Append', [1760, -100], cleanIdeas),
-  L.gsWrite('n_ai', 'Upsert Ideas', [1980, -100], 'Ideas', 'appendOrUpdate', 'idea_id'),
-  L.codeNode('n_cs', 'Clean Schedule', [1760, 100], cleanSchedule),
-  L.gsWrite('n_as', 'Upsert Schedule', [1980, 100], 'Schedule', 'appendOrUpdate', 'schedule_id'),
-  L.codeNode('n_cs2', 'Clean Schedule Update', [1760, 300], cleanSchedule),
-  L.gsWrite('n_us', 'Update Schedule', [1980, 300], 'Schedule', 'appendOrUpdate', 'schedule_id'),
-  L.codeNode('n_cc', 'Clean Content', [1760, 500], cleanContent),
-  L.gsWrite('n_uc', 'Update Content', [1980, 500], 'Content', 'appendOrUpdate', 'content_id'),
-  { id: 'n_e3', name: 'Exec 03 Content', type: 'n8n-nodes-base.executeWorkflow', typeVersion: 1.2, position: [1760, 700], parameters: { source: 'database', workflowId: 'PASTE_WF03_ID', mode: 'once', options: { waitForSubWorkflow: false } } },
-  { id: 'n_e4', name: 'Exec 04 Post', type: 'n8n-nodes-base.executeWorkflow', typeVersion: 1.2, position: [1980, 700], parameters: { source: 'database', workflowId: 'PASTE_WF04_ID', mode: 'once', options: { waitForSubWorkflow: false } } },
-  L.telegram('n_tg', 'Send Telegram', [1760, 900]),
-  { id: 'n_noop', name: 'Noop', type: 'n8n-nodes-base.noOp', typeVersion: 1, position: [1760, 1100], parameters: {} },
+  L.setNode(
+    "n_set",
+    "Settings",
+    [220, 0],
+    [{ id: "a1", name: "spreadsheetId", value: L.SS, type: "string" }],
+  ),
+  L.gsBatch(
+    "n_sheets",
+    "Read Sheets",
+    [440, 0],
+    ["Config", "Ideas", "Schedule", "Content"],
+  ),
+  L.codeExtract("n_cfg", "Read Config", [660, 0], "Config"),
+  L.codeExtract("n_ideas", "Read Ideas", [660, 0], "Ideas"),
+  L.codeExtract("n_sched", "Read Schedule", [880, 0], "Schedule"),
+  L.codeExtract("n_content", "Read Content", [1100, 0], "Content"),
+  L.codeNode("n_route", "Route", [1320, 0], routeCode),
+  {
+    id: "n_switch",
+    name: "Switch Action",
+    type: "n8n-nodes-base.switch",
+    typeVersion: 3,
+    position: [1540, 0],
+    parameters: {
+      rules: {
+        values: actions.map(function (a, i) {
+          return rule(a, i);
+        }),
+      },
+      options: {},
+    },
+  },
+  L.codeNode("n_ci", "Clean Ideas", [1760, -300], cleanIdeas),
+  L.gsWrite(
+    "n_ui",
+    "Update Ideas",
+    [1980, -300],
+    "Ideas",
+    "appendOrUpdate",
+    "idea_id",
+  ),
+  L.codeNode("n_cia", "Clean Ideas Append", [1760, -100], cleanIdeas),
+  L.gsWrite(
+    "n_ai",
+    "Upsert Ideas",
+    [1980, -100],
+    "Ideas",
+    "appendOrUpdate",
+    "idea_id",
+  ),
+  L.codeNode("n_cs", "Clean Schedule", [1760, 100], cleanSchedule),
+  L.gsWrite(
+    "n_as",
+    "Upsert Schedule",
+    [1980, 100],
+    "Schedule",
+    "appendOrUpdate",
+    "schedule_id",
+  ),
+  L.codeNode("n_cs2", "Clean Schedule Update", [1760, 300], cleanSchedule),
+  L.gsWrite(
+    "n_us",
+    "Update Schedule",
+    [1980, 300],
+    "Schedule",
+    "appendOrUpdate",
+    "schedule_id",
+  ),
+  L.codeNode("n_cc", "Clean Content", [1760, 500], cleanContent),
+  L.gsWrite(
+    "n_uc",
+    "Update Content",
+    [1980, 500],
+    "Content",
+    "appendOrUpdate",
+    "content_id",
+  ),
+  L.executeWorkflowNode(
+    "n_e3",
+    "Exec 03 Content",
+    [1760, 700],
+    WF03_ID,
+    "03 - Daily Content Generator",
+  ),
+  L.executeWorkflowNode(
+    "n_e4",
+    "Exec 04 Post",
+    [1980, 700],
+    WF04_ID,
+    "04 - Canva Postiz Publisher",
+  ),
+  L.telegram("n_tg", "Send Telegram", [1760, 900]),
+  {
+    id: "n_noop",
+    name: "Noop",
+    type: "n8n-nodes-base.noOp",
+    typeVersion: 1,
+    position: [1760, 1100],
+    parameters: {},
+  },
 ];
 
 const connections = {};
-connections['Telegram Trigger'] = { main: [[{ node: 'Settings', type: 'main', index: 0 }]] };
-connections['Settings'] = { main: [[{ node: 'Read Sheets', type: 'main', index: 0 }]] };
-connections['Read Sheets'] = { main: [[{ node: 'Read Config', type: 'main', index: 0 }]] };
-connections['Read Config'] = { main: [[{ node: 'Read Ideas', type: 'main', index: 0 }]] };
-connections['Read Ideas'] = { main: [[{ node: 'Read Schedule', type: 'main', index: 0 }]] };
-connections['Read Schedule'] = { main: [[{ node: 'Read Content', type: 'main', index: 0 }]] };
-connections['Read Content'] = { main: [[{ node: 'Route', type: 'main', index: 0 }]] };
-connections['Route'] = { main: [[{ node: 'Switch Action', type: 'main', index: 0 }]] };
-connections['Switch Action'] = {
+connections["Telegram Trigger"] = {
+  main: [[{ node: "Settings", type: "main", index: 0 }]],
+};
+connections["Settings"] = {
+  main: [[{ node: "Read Sheets", type: "main", index: 0 }]],
+};
+connections["Read Sheets"] = {
+  main: [[{ node: "Read Config", type: "main", index: 0 }]],
+};
+connections["Read Config"] = {
+  main: [[{ node: "Read Ideas", type: "main", index: 0 }]],
+};
+connections["Read Ideas"] = {
+  main: [[{ node: "Read Schedule", type: "main", index: 0 }]],
+};
+connections["Read Schedule"] = {
+  main: [[{ node: "Read Content", type: "main", index: 0 }]],
+};
+connections["Read Content"] = {
+  main: [[{ node: "Route", type: "main", index: 0 }]],
+};
+connections["Route"] = {
+  main: [[{ node: "Switch Action", type: "main", index: 0 }]],
+};
+connections["Switch Action"] = {
   main: [
-    [{ node: 'Send Telegram', type: 'main', index: 0 }],
-    [{ node: 'Clean Ideas', type: 'main', index: 0 }],
-    [{ node: 'Clean Ideas Append', type: 'main', index: 0 }],
-    [{ node: 'Clean Schedule', type: 'main', index: 0 }],
-    [{ node: 'Clean Schedule Update', type: 'main', index: 0 }],
-    [{ node: 'Clean Content', type: 'main', index: 0 }],
-    [{ node: 'Exec 03 Content', type: 'main', index: 0 }],
-    [{ node: 'Exec 04 Post', type: 'main', index: 0 }],
-    [{ node: 'Noop', type: 'main', index: 0 }],
+    [{ node: "Send Telegram", type: "main", index: 0 }],
+    [{ node: "Clean Ideas", type: "main", index: 0 }],
+    [{ node: "Clean Ideas Append", type: "main", index: 0 }],
+    [{ node: "Clean Schedule", type: "main", index: 0 }],
+    [{ node: "Clean Schedule Update", type: "main", index: 0 }],
+    [{ node: "Clean Content", type: "main", index: 0 }],
+    [{ node: "Exec 03 Content", type: "main", index: 0 }],
+    [{ node: "Exec 04 Post", type: "main", index: 0 }],
+    [{ node: "Noop", type: "main", index: 0 }],
   ],
 };
-connections['Clean Ideas'] = { main: [[{ node: 'Update Ideas', type: 'main', index: 0 }]] };
-connections['Clean Ideas Append'] = { main: [[{ node: 'Upsert Ideas', type: 'main', index: 0 }]] };
-connections['Clean Schedule'] = { main: [[{ node: 'Upsert Schedule', type: 'main', index: 0 }]] };
-connections['Clean Schedule Update'] = { main: [[{ node: 'Update Schedule', type: 'main', index: 0 }]] };
-connections['Clean Content'] = { main: [[{ node: 'Update Content', type: 'main', index: 0 }]] };
+connections["Clean Ideas"] = {
+  main: [[{ node: "Update Ideas", type: "main", index: 0 }]],
+};
+connections["Clean Ideas Append"] = {
+  main: [[{ node: "Upsert Ideas", type: "main", index: 0 }]],
+};
+connections["Clean Schedule"] = {
+  main: [[{ node: "Upsert Schedule", type: "main", index: 0 }]],
+};
+connections["Clean Schedule Update"] = {
+  main: [[{ node: "Update Schedule", type: "main", index: 0 }]],
+};
+connections["Clean Content"] = {
+  main: [[{ node: "Update Content", type: "main", index: 0 }]],
+};
 
-L.save('02-telegram-command-router.json', {
-  name: '02 - Telegram Command Router',
+L.save("02-telegram-command-router.json", {
+  name: "02 - Telegram Command Router",
   nodes,
   connections,
   settings: L.baseSettings(),
   active: false,
 });
 
-console.log('actions:', actions.length);
+console.log("actions:", actions.length);

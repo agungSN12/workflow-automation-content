@@ -63,12 +63,13 @@ const buildEvalPrompt = [
   "const rows = $input.all().map(function(i){ return i.json; });",
   "const guides = $('Read Guidelines').all().map(function(i){ return i.json; });",
   "const insights = $('Read Insights').all().map(function(i){ return i.json; }).slice(-4);",
-  "const prompt = ['Kamu analis performa media sosial.','Analisis data 7 hari berikut dan beri evaluasi jujur.','DATA: ' + JSON.stringify(rows),'GUIDELINES SAAT INI: ' + JSON.stringify(guides),'INSIGHTS SEBELUMNYA: ' + JSON.stringify(insights),'','Balas HANYA JSON valid: {\"summary\":\"...\",\"top_content\":\"...\",\"patterns\":[\"...\"],\"recommendations\":[\"...\"],\"guideline_updates\":[{\"platform\":\"instagram\",\"max_chars\":2200,\"hook_rules\":\"...\",\"structure\":\"...\",\"caption_style\":\"...\",\"hashtag_rules\":\"...\",\"cta_rules\":\"...\",\"visual_rules\":\"...\",\"notes\":\"...\"}]}'].join('\\n');",
+  "const prompt = ['Kamu analis performa media sosial.','Analisis data 7 hari berikut dan beri evaluasi jujur.','DATA: ' + JSON.stringify(rows),'GUIDELINES SAAT INI: ' + JSON.stringify(guides),'INSIGHTS SEBELUMNYA: ' + JSON.stringify(insights),'','Tulis summary, top_content, patterns, recommendations sebagai teks polos, bahasa natural, tanpa emoji, tanpa markdown, tanpa heading #. Boleh hashtag.','Balas HANYA JSON valid: {\"summary\":\"...\",\"top_content\":\"...\",\"patterns\":[\"...\"],\"recommendations\":[\"...\"],\"guideline_updates\":[{\"platform\":\"instagram\",\"max_chars\":2200,\"hook_rules\":\"...\",\"structure\":\"...\",\"caption_style\":\"...\",\"hashtag_rules\":\"...\",\"cta_rules\":\"...\",\"visual_rules\":\"...\",\"notes\":\"...\"}]}'].join('\\n');",
   "return [{ json: { prompt: prompt, rows: rows } }];",
 ].join('\n');
 
 const parseEval = [
   "function parse(text) { const s = String(text || ''); const o = s.match(/\\{[\\s\\S]*\\}/); if (o) { try { return JSON.parse(o[0]); } catch (e) {} } return null; }",
+  L.CLEAN,
   "const e = parse($json.text) || {};",
   "const guides = $('Read Guidelines').all().map(function(i){ return i.json; });",
   "function wib() { return new Date(Date.now() + 7 * 3600 * 1000); }",
@@ -78,11 +79,13 @@ const parseEval = [
   "const updates = Array.isArray(e.guideline_updates) ? e.guideline_updates : [];",
   "const vers = {};",
   "guides.forEach(function(g){ const v = Number(g.version) || 1; vers[g.platform] = Math.max(vers[g.platform] || 0, v); });",
-  "const guidelineRows = updates.map(function(u){ const p = String(u.platform || 'instagram'); const v = (vers[p] || 0) + 1; vers[p] = v; const prefix = p === 'instagram' ? 'IG' : 'TH'; return { guideline_id: 'GUIDE-' + prefix + '-v' + v, platform: p, version: v, active: 'TRUE', max_chars: u.max_chars || '', hook_rules: u.hook_rules || '', structure: u.structure || '', caption_style: u.caption_style || '', hashtag_rules: u.hashtag_rules || '', cta_rules: u.cta_rules || '', visual_rules: u.visual_rules || '', notes: u.notes || '', created_at: ts }; });",
-  "const insight = { week: week, summary: e.summary || '', top_content: e.top_content || '', patterns_json: JSON.stringify(e.patterns || []), recommendations_json: JSON.stringify(e.recommendations || []), applied: 'FALSE', created_at: ts };",
-  "let tg = '*EVALUASI MINGGUAN ' + week + '*\\n\\n' + (e.summary || '') + '\\n\\n*Top konten:* ' + (e.top_content || '-') + '\\n\\n*Pola:*\\n' + (e.patterns || []).map(function(x){ return '• ' + x; }).join('\\n') + '\\n\\n*Rekomendasi:*\\n' + (e.recommendations || []).map(function(x){ return '• ' + x; }).join('\\n');",
+  "const guidelineRows = updates.map(function(u){ const p = String(u.platform || 'instagram'); const v = (vers[p] || 0) + 1; vers[p] = v; const prefix = p === 'instagram' ? 'IG' : 'TH'; return { guideline_id: 'GUIDE-' + prefix + '-v' + v, platform: p, version: v, active: 'TRUE', max_chars: u.max_chars || '', hook_rules: clean(u.hook_rules), structure: clean(u.structure), caption_style: clean(u.caption_style), hashtag_rules: clean(u.hashtag_rules), cta_rules: clean(u.cta_rules), visual_rules: clean(u.visual_rules), notes: clean(u.notes), created_at: ts }; });",
+  "const patterns = Array.isArray(e.patterns) ? e.patterns.map(clean) : [];",
+  "const recs = Array.isArray(e.recommendations) ? e.recommendations.map(clean) : [];",
+  "const insight = { week: week, summary: clean(e.summary), top_content: clean(e.top_content), patterns_json: JSON.stringify(patterns), recommendations_json: JSON.stringify(recs), applied: 'FALSE', created_at: ts };",
+  "let tg = 'EVALUASI MINGGUAN ' + week + '\\n\\n' + clean(e.summary) + '\\n\\nTop konten: ' + (clean(e.top_content) || '-') + '\\n\\nPola:\\n' + patterns.map(function(x){ return '- ' + x; }).join('\\n') + '\\n\\nRekomendasi:\\n' + recs.map(function(x){ return '- ' + x; }).join('\\n');",
   "let chatId = ''; try { chatId = $('Read Config').all().filter(function(i){ return i.json.key === 'telegram_chat_id'; })[0].json.value || ''; } catch (err) {}",
-  "return [{ json: { insight: insight, guidelines: guidelineRows, chatId: chatId, text: tg } }];",
+  "return [{ json: { insight: insight, guidelines: guidelineRows, chatId: chatId, text: String(tg).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') } }];",
 ].join('\n');
 
 const cleanInsight = [

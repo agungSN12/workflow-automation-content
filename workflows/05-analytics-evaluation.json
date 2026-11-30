@@ -214,6 +214,12 @@
         },
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "o93Jbm4reX9EA28J",
+          "name": "Postiz Header Auth"
+        }
       }
     },
     {
@@ -251,6 +257,12 @@
         },
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "o93Jbm4reX9EA28J",
+          "name": "Postiz Header Auth"
+        }
       }
     },
     {
@@ -275,6 +287,12 @@
         },
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "o93Jbm4reX9EA28J",
+          "name": "Postiz Header Auth"
+        }
       }
     },
     {
@@ -335,7 +353,7 @@
         240
       ],
       "parameters": {
-        "jsCode": "const rows = $input.all().map(function(i){ return i.json; });\nconst guides = $('Read Guidelines').all().map(function(i){ return i.json; });\nconst insights = $('Read Insights').all().map(function(i){ return i.json; }).slice(-4);\nconst prompt = ['Kamu analis performa media sosial.','Analisis data 7 hari berikut dan beri evaluasi jujur.','DATA: ' + JSON.stringify(rows),'GUIDELINES SAAT INI: ' + JSON.stringify(guides),'INSIGHTS SEBELUMNYA: ' + JSON.stringify(insights),'','Balas HANYA JSON valid: {\"summary\":\"...\",\"top_content\":\"...\",\"patterns\":[\"...\"],\"recommendations\":[\"...\"],\"guideline_updates\":[{\"platform\":\"instagram\",\"max_chars\":2200,\"hook_rules\":\"...\",\"structure\":\"...\",\"caption_style\":\"...\",\"hashtag_rules\":\"...\",\"cta_rules\":\"...\",\"visual_rules\":\"...\",\"notes\":\"...\"}]}'].join('\\n');\nreturn [{ json: { prompt: prompt, rows: rows } }];"
+        "jsCode": "const rows = $input.all().map(function(i){ return i.json; });\nconst guides = $('Read Guidelines').all().map(function(i){ return i.json; });\nconst insights = $('Read Insights').all().map(function(i){ return i.json; }).slice(-4);\nconst prompt = ['Kamu analis performa media sosial.','Analisis data 7 hari berikut dan beri evaluasi jujur.','DATA: ' + JSON.stringify(rows),'GUIDELINES SAAT INI: ' + JSON.stringify(guides),'INSIGHTS SEBELUMNYA: ' + JSON.stringify(insights),'','Tulis summary, top_content, patterns, recommendations sebagai teks polos, bahasa natural, tanpa emoji, tanpa markdown, tanpa heading #. Boleh hashtag.','Balas HANYA JSON valid: {\"summary\":\"...\",\"top_content\":\"...\",\"patterns\":[\"...\"],\"recommendations\":[\"...\"],\"guideline_updates\":[{\"platform\":\"instagram\",\"max_chars\":2200,\"hook_rules\":\"...\",\"structure\":\"...\",\"caption_style\":\"...\",\"hashtag_rules\":\"...\",\"cta_rules\":\"...\",\"visual_rules\":\"...\",\"notes\":\"...\"}]}'].join('\\n');\nreturn [{ json: { prompt: prompt, rows: rows } }];"
       }
     },
     {
@@ -383,7 +401,7 @@
         240
       ],
       "parameters": {
-        "jsCode": "function parse(text) { const s = String(text || ''); const o = s.match(/\\{[\\s\\S]*\\}/); if (o) { try { return JSON.parse(o[0]); } catch (e) {} } return null; }\nconst e = parse($json.text) || {};\nconst guides = $('Read Guidelines').all().map(function(i){ return i.json; });\nfunction wib() { return new Date(Date.now() + 7 * 3600 * 1000); }\nfunction isoWeek(d) { const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())); const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const ys = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); const w = Math.ceil(((t - ys) / 86400000 + 1) / 7); return t.getUTCFullYear() + '-W' + String(w).padStart(2, '0'); }\nconst week = isoWeek(wib());\nconst ts = new Date().toISOString();\nconst updates = Array.isArray(e.guideline_updates) ? e.guideline_updates : [];\nconst vers = {};\nguides.forEach(function(g){ const v = Number(g.version) || 1; vers[g.platform] = Math.max(vers[g.platform] || 0, v); });\nconst guidelineRows = updates.map(function(u){ const p = String(u.platform || 'instagram'); const v = (vers[p] || 0) + 1; vers[p] = v; const prefix = p === 'instagram' ? 'IG' : 'TH'; return { guideline_id: 'GUIDE-' + prefix + '-v' + v, platform: p, version: v, active: 'TRUE', max_chars: u.max_chars || '', hook_rules: u.hook_rules || '', structure: u.structure || '', caption_style: u.caption_style || '', hashtag_rules: u.hashtag_rules || '', cta_rules: u.cta_rules || '', visual_rules: u.visual_rules || '', notes: u.notes || '', created_at: ts }; });\nconst insight = { week: week, summary: e.summary || '', top_content: e.top_content || '', patterns_json: JSON.stringify(e.patterns || []), recommendations_json: JSON.stringify(e.recommendations || []), applied: 'FALSE', created_at: ts };\nlet tg = '*EVALUASI MINGGUAN ' + week + '*\\n\\n' + (e.summary || '') + '\\n\\n*Top konten:* ' + (e.top_content || '-') + '\\n\\n*Pola:*\\n' + (e.patterns || []).map(function(x){ return '• ' + x; }).join('\\n') + '\\n\\n*Rekomendasi:*\\n' + (e.recommendations || []).map(function(x){ return '• ' + x; }).join('\\n');\nlet chatId = ''; try { chatId = $('Read Config').all().filter(function(i){ return i.json.key === 'telegram_chat_id'; })[0].json.value || ''; } catch (err) {}\nreturn [{ json: { insight: insight, guidelines: guidelineRows, chatId: chatId, text: tg } }];"
+        "jsCode": "function parse(text) { const s = String(text || ''); const o = s.match(/\\{[\\s\\S]*\\}/); if (o) { try { return JSON.parse(o[0]); } catch (e) {} } return null; }\nfunction clean(s){ return String(s == null ? '' : s).replace(/[\\p{Extended_Pictographic}\\u200d\\uFE0F]/gu, '').split(String.fromCharCode(96)).join('').replace(/[*~]/g, '').replace(/(^|\\n)#{1,6}\\s+/g, '$1').replace(/[ \\t]+\\n/g, '\\n').replace(/[ \\t]{2,}/g, ' ').trim(); }\nconst e = parse($json.text) || {};\nconst guides = $('Read Guidelines').all().map(function(i){ return i.json; });\nfunction wib() { return new Date(Date.now() + 7 * 3600 * 1000); }\nfunction isoWeek(d) { const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())); const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const ys = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); const w = Math.ceil(((t - ys) / 86400000 + 1) / 7); return t.getUTCFullYear() + '-W' + String(w).padStart(2, '0'); }\nconst week = isoWeek(wib());\nconst ts = new Date().toISOString();\nconst updates = Array.isArray(e.guideline_updates) ? e.guideline_updates : [];\nconst vers = {};\nguides.forEach(function(g){ const v = Number(g.version) || 1; vers[g.platform] = Math.max(vers[g.platform] || 0, v); });\nconst guidelineRows = updates.map(function(u){ const p = String(u.platform || 'instagram'); const v = (vers[p] || 0) + 1; vers[p] = v; const prefix = p === 'instagram' ? 'IG' : 'TH'; return { guideline_id: 'GUIDE-' + prefix + '-v' + v, platform: p, version: v, active: 'TRUE', max_chars: u.max_chars || '', hook_rules: clean(u.hook_rules), structure: clean(u.structure), caption_style: clean(u.caption_style), hashtag_rules: clean(u.hashtag_rules), cta_rules: clean(u.cta_rules), visual_rules: clean(u.visual_rules), notes: clean(u.notes), created_at: ts }; });\nconst patterns = Array.isArray(e.patterns) ? e.patterns.map(clean) : [];\nconst recs = Array.isArray(e.recommendations) ? e.recommendations.map(clean) : [];\nconst insight = { week: week, summary: clean(e.summary), top_content: clean(e.top_content), patterns_json: JSON.stringify(patterns), recommendations_json: JSON.stringify(recs), applied: 'FALSE', created_at: ts };\nlet tg = 'EVALUASI MINGGUAN ' + week + '\\n\\n' + clean(e.summary) + '\\n\\nTop konten: ' + (clean(e.top_content) || '-') + '\\n\\nPola:\\n' + patterns.map(function(x){ return '- ' + x; }).join('\\n') + '\\n\\nRekomendasi:\\n' + recs.map(function(x){ return '- ' + x; }).join('\\n');\nlet chatId = ''; try { chatId = $('Read Config').all().filter(function(i){ return i.json.key === 'telegram_chat_id'; })[0].json.value || ''; } catch (err) {}\nreturn [{ json: { insight: insight, guidelines: guidelineRows, chatId: chatId, text: String(tg).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') } }];"
       }
     },
     {
@@ -513,8 +531,14 @@
         "chatId": "={{ $json.chatId }}",
         "text": "={{ $json.text }}",
         "additionalFields": {
-          "parse_mode": "Markdown",
+          "parse_mode": "HTML",
           "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "Z0cUAyunIqDTMyIS",
+          "name": "Telegram account"
         }
       }
     }

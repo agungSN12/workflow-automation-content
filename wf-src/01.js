@@ -12,6 +12,7 @@ const buildContext = [
   "  'Kamu adalah content strategist media sosial berbahasa Indonesia.',",
   "  'Buat TEPAT 7 ide konten untuk Senin sampai Minggu minggu depan.',",
   "  'Balas HANYA JSON array valid, tanpa penjelasan, tanpa markdown.',",
+  "  'Tulis semua teks sebagai teks polos: tanpa emoji, tanpa *, _, backtick, ~, atau heading #. Hashtag (#tag) boleh. Bahasa natural, hindari tanda seru berlebihan.',",
   "  'Format tiap item: {\"day\":\"Senin\",\"topic\":\"...\",\"angle\":\"...\",\"format_hint\":\"single|carousel|thread\",\"platforms\":[\"instagram\",\"threads\"],\"hook\":\"...\",\"rationale\":\"...\"}',",
   "  '',",
   "  'BRAND: ' + JSON.stringify({ brand_name: cfg.brand_name, niche: cfg.niche, audience: cfg.audience, tone: cfg.tone, offer: cfg.offer, cta_link: cfg.cta_link }),",
@@ -37,9 +38,10 @@ const parseIdeas = [
   "const week = isoWeek(wib());",
   "const days = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];",
   "const ts = new Date().toISOString();",
+  L.CLEAN,
   "return arr.slice(0, 7).map(function(x, i) {",
   "  const plats = Array.isArray(x.platforms) ? x.platforms.join(',') : (x.platforms || 'instagram,threads');",
-  "  return { json: { idea_id: 'IDEA-' + week + '-' + String(i + 1).padStart(2, '0'), week: week, day: x.day || days[i], topic: x.topic || '', angle: x.angle || '', format_hint: x.format_hint || x.format || 'single', platforms: plats, hook: x.hook || '', rationale: x.rationale || x.why || '', status: 'pending', prev_status: '', admin_note: '', deleted_at: '', delete_reason: '', restored_at: '', created_at: ts, updated_at: ts } };",
+  "  return { json: { idea_id: 'IDEA-' + week + '-' + String(i + 1).padStart(2, '0'), week: week, day: x.day || days[i], topic: clean(x.topic), angle: clean(x.angle), format_hint: x.format_hint || x.format || 'single', platforms: plats, hook: clean(x.hook), rationale: clean(x.rationale || x.why), status: 'pending', prev_status: '', admin_note: '', deleted_at: '', delete_reason: '', restored_at: '', created_at: ts, updated_at: ts } };",
   "});",
 ].join('\n');
 
@@ -48,11 +50,12 @@ const buildTg = [
   "const cfg = $('Build Context').first().json.cfg;",
   "const id = $('Settings').first().json.spreadsheetId;",
   "const sheetUrl = 'https://docs.google.com/spreadsheets/d/' + id + '/edit';",
-  "let t = '*7 IDE MINGGU ' + rows[0].week + '*\\n\\n';",
-  "rows.forEach(function(r, i) { t += (i + 1) + '. *' + r.topic + '* (' + r.day + ')\\n   ' + r.angle + ' | ' + r.format_hint + '\\n'; });",
+  L.CLEAN,
+  "let t = '7 IDE MINGGU ' + rows[0].week + '\\n\\n';",
+  "rows.forEach(function(r, i) { t += (i + 1) + '. ' + clean(r.topic) + ' (' + r.day + ')\\n   ' + clean(r.angle) + ' | ' + r.format_hint + '\\n'; });",
   "t += '\\nEdit di Sheet: ' + sheetUrl;",
-  "t += '\\n\\nPerintah:\\n/idea_acc — ACC semua\\n/idea_acc 1,3 — ACC pilihan\\n/idea_edit 3 topic=...; angle=...\\n/idea_del 2\\n/ideas — lihat ulang';",
-  "return [{ json: { chatId: cfg.telegram_chat_id || '', text: t } }];",
+  "t += '\\n\\nPerintah:\\n/idea_acc - ACC semua\\n/idea_acc 1,3 - ACC pilihan\\n/idea_edit 3 topic=...; angle=...\\n/idea_del 2\\n/ideas - lihat ulang';",
+  "return [{ json: { chatId: cfg.telegram_chat_id || '', text: String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') } }];",
 ].join('\n');
 
 const nodes = [
