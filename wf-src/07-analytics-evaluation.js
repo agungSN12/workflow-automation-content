@@ -83,9 +83,14 @@ const parseEval = [
   "const patterns = Array.isArray(e.patterns) ? e.patterns.map(clean) : [];",
   "const recs = Array.isArray(e.recommendations) ? e.recommendations.map(clean) : [];",
   "const insight = { week: week, summary: clean(e.summary), top_content: clean(e.top_content), patterns_json: JSON.stringify(patterns), recommendations_json: JSON.stringify(recs), applied: 'FALSE', created_at: ts };",
-  "let tg = 'EVALUASI MINGGUAN ' + week + '\\n\\n' + clean(e.summary) + '\\n\\nTop konten: ' + (clean(e.top_content) || '-') + '\\n\\nPola:\\n' + patterns.map(function(x){ return '- ' + x; }).join('\\n') + '\\n\\nRekomendasi:\\n' + recs.map(function(x){ return '- ' + x; }).join('\\n');",
+  "let tg = '<b>EVALUASI MINGGUAN ' + esc(week || '') + '</b>\\n';",
+  "tg += '<b>Ringkasan</b>\\n' + esc(clean(e.summary)) + '\\n';",
+  "tg += '<b>Top Konten</b> ' + esc(clean(e.top_content) || '-') + '\\n';",
+  "tg += '<b>Pola</b>\\n' + (patterns.length ? patterns.map(function(x){ return '- ' + esc(x); }).join('\\n') : '-') + '\\n';",
+  "tg += '<b>Rekomendasi</b>\\n' + (recs.length ? recs.map(function(x){ return '- ' + esc(x); }).join('\\n') : '-') + '\\n';",
+  "tg += '\\nSemua perintah: /help';",
   "let chatId = ''; try { chatId = $('Read Config').all().filter(function(i){ return i.json.key === 'telegram_chat_id'; })[0].json.value || ''; } catch (err) {}",
-  "return [{ json: { insight: insight, guidelines: guidelineRows, chatId: chatId, text: String(tg).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') } }];",
+  "return [{ json: { insight: insight, guidelines: guidelineRows, chatId: chatId, text: String(tg) } }];",
 ].join('\n');
 
 const cleanInsight = [
@@ -153,8 +158,8 @@ connections['Clean Insight'] = { main: [[{ node: 'Save Insights', type: 'main', 
 connections['Clean Guidelines'] = { main: [[{ node: 'Save Guidelines', type: 'main', index: 0 }]] };
 connections['Build Telegram'] = { main: [[{ node: 'Send Telegram', type: 'main', index: 0 }]] };
 
-L.save('05-analytics-evaluation.json', {
-  name: '05 - Analytics Evaluation',
+L.save('07-analytics-evaluation.json', {
+  name: '07 - Analytics Evaluation',
   nodes,
   connections,
   settings: L.baseSettings(),

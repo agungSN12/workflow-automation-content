@@ -1,0 +1,515 @@
+{
+  "name": "_migrate_platforms",
+  "nodes": [
+    {
+      "id": "n_wh",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "33333333-3333-4333-8333-333333333301",
+      "parameters": {
+        "path": "migrate-platforms",
+        "responseMode": "lastNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "n_set",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "spreadsheetId",
+              "value": "1qtLGya59BnofBcmxJPTbU9MtL-ahvYNd6K6pyXl5DZs",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n_sheets",
+      "name": "Read Sheets",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://sheets.googleapis.com/v4/spreadsheets/{{ $json.spreadsheetId }}/values:batchGet?ranges=Ideas!A%3AZ&ranges=Briefs!A%3AZ&ranges=Content!A%3AZ&ranges=Schedule!A%3AZ",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api"
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2e88CChbWkj7F5rM",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "n_ideas",
+      "name": "Read Ideas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        -180
+      ],
+      "parameters": {
+        "jsCode": "const api = $('Read Sheets').first().json;\nconst vr = (api.valueRanges || []).find(function(v){ return String(v.range || '').indexOf('Ideas!') === 0; });\nconst values = (vr && vr.values) || [];\nif (values.length < 2) { return [{ json: {} }]; }\nconst headers = values[0];\nreturn values.slice(1).map(function(r){ const o = {}; headers.forEach(function(h, i){ o[h] = r[i] !== undefined ? r[i] : ''; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_briefs",
+      "name": "Read Briefs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        -60
+      ],
+      "parameters": {
+        "jsCode": "const api = $('Read Sheets').first().json;\nconst vr = (api.valueRanges || []).find(function(v){ return String(v.range || '').indexOf('Briefs!') === 0; });\nconst values = (vr && vr.values) || [];\nif (values.length < 2) { return [{ json: {} }]; }\nconst headers = values[0];\nreturn values.slice(1).map(function(r){ const o = {}; headers.forEach(function(h, i){ o[h] = r[i] !== undefined ? r[i] : ''; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_content",
+      "name": "Read Content",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        60
+      ],
+      "parameters": {
+        "jsCode": "const api = $('Read Sheets').first().json;\nconst vr = (api.valueRanges || []).find(function(v){ return String(v.range || '').indexOf('Content!') === 0; });\nconst values = (vr && vr.values) || [];\nif (values.length < 2) { return [{ json: {} }]; }\nconst headers = values[0];\nreturn values.slice(1).map(function(r){ const o = {}; headers.forEach(function(h, i){ o[h] = r[i] !== undefined ? r[i] : ''; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_sched",
+      "name": "Read Schedule",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        180
+      ],
+      "parameters": {
+        "jsCode": "const api = $('Read Sheets').first().json;\nconst vr = (api.valueRanges || []).find(function(v){ return String(v.range || '').indexOf('Schedule!') === 0; });\nconst values = (vr && vr.values) || [];\nif (values.length < 2) { return [{ json: {} }]; }\nconst headers = values[0];\nreturn values.slice(1).map(function(r){ const o = {}; headers.forEach(function(h, i){ o[h] = r[i] !== undefined ? r[i] : ''; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_plan",
+      "name": "Plan",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const ideas = $('Read Ideas').all().map(function(i){ return i.json; });\nconst briefs = $('Read Briefs').all().map(function(i){ return i.json; });\nconst contents = $('Read Content').all().map(function(i){ return i.json; });\nconst schedules = $('Read Schedule').all().map(function(i){ return i.json; });\nfunction fmtIdea(o){ return String((o && o.format_hint) || 'single').toLowerCase() === 'thread' ? 'thread' : 'instagram'; }\nfunction fmtBrief(o){ let f = String((o && o.format) || '').toLowerCase(); try { const b = JSON.parse((o && o.brief_json) || '{}'); if (b && b.format) f = String(b.format).toLowerCase(); } catch (e) {} return f === 'thread' ? 'thread' : 'instagram'; }\nfunction fmtContent(o){ let f = String((o && o.format) || '').toLowerCase(); try { const b = JSON.parse((o && o.brief_json) || '{}'); if (b && b.format) f = String(b.format).toLowerCase(); } catch (e) {} return f === 'thread' ? 'thread' : 'instagram'; }\nfunction plats(f){ return f === 'thread' ? 'threads' : 'instagram'; }\nconst cmap = {};\ncontents.forEach(function(c){ if (c.content_id) cmap[String(c.content_id)] = c; });\nconst ideaUpdates = ideas.filter(function(o){ return o.idea_id && String(o.platforms || '') !== plats(fmtIdea(o)); }).map(function(o){ const r = Object.assign({}, o); r.platforms = plats(fmtIdea(o)); return r; });\nconst briefUpdates = briefs.filter(function(o){ return o.brief_id && String(o.platforms || '') !== plats(fmtBrief(o)); }).map(function(o){ const r = Object.assign({}, o); r.platforms = plats(fmtBrief(o)); return r; });\nconst contentUpdates = contents.filter(function(o){ return o.content_id && String(o.platforms || '') !== plats(fmtContent(o)); }).map(function(o){ const r = Object.assign({}, o); r.platforms = plats(fmtContent(o)); return r; });\nconst scheduleUpdates = schedules.filter(function(s){ return s.schedule_id; }).map(function(s){ const c = cmap[String(s.content_id || '')]; const f = c ? fmtContent(c) : (String(s.format_plan || 'single').toLowerCase() === 'thread' ? 'thread' : 'instagram'); return { row: s, platforms: plats(f) }; }).filter(function(x){ return String(x.row.platforms || '') !== x.platforms; }).map(function(x){ const r = Object.assign({}, x.row); r.platforms = x.platforms; return r; });\nreturn [{ json: { ideaUpdates: ideaUpdates, briefUpdates: briefUpdates, contentUpdates: contentUpdates, scheduleUpdates: scheduleUpdates, ideaCount: ideaUpdates.length, briefCount: briefUpdates.length, contentCount: contentUpdates.length, scheduleCount: scheduleUpdates.length } }];"
+      }
+    },
+    {
+      "id": "n_iitems",
+      "name": "Idea Items",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        -240
+      ],
+      "parameters": {
+        "jsCode": "const p = $('Plan').first().json;\nreturn (p.ideaUpdates || []).map(function(r){ return { json: r }; });"
+      }
+    },
+    {
+      "id": "n_wideas",
+      "name": "Write Ideas",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1320,
+        -240
+      ],
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1qtLGya59BnofBcmxJPTbU9MtL-ahvYNd6K6pyXl5DZs"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Ideas"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "schema": [],
+          "matchingColumns": [
+            "idea_id"
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2e88CChbWkj7F5rM",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "n_bitems",
+      "name": "Brief Items",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        -120
+      ],
+      "parameters": {
+        "jsCode": "const p = $('Plan').first().json;\nreturn (p.briefUpdates || []).map(function(r){ return { json: r }; });"
+      }
+    },
+    {
+      "id": "n_wbriefs",
+      "name": "Write Briefs",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1320,
+        -120
+      ],
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1qtLGya59BnofBcmxJPTbU9MtL-ahvYNd6K6pyXl5DZs"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Briefs"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "schema": [],
+          "matchingColumns": [
+            "brief_id"
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2e88CChbWkj7F5rM",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "n_citems",
+      "name": "Content Items",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const p = $('Plan').first().json;\nreturn (p.contentUpdates || []).map(function(r){ return { json: r }; });"
+      }
+    },
+    {
+      "id": "n_wcontent",
+      "name": "Write Content",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1320,
+        0
+      ],
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1qtLGya59BnofBcmxJPTbU9MtL-ahvYNd6K6pyXl5DZs"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Content"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "schema": [],
+          "matchingColumns": [
+            "content_id"
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2e88CChbWkj7F5rM",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "n_sitems",
+      "name": "Schedule Items",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        120
+      ],
+      "parameters": {
+        "jsCode": "const p = $('Plan').first().json;\nreturn (p.scheduleUpdates || []).map(function(r){ return { json: r }; });"
+      }
+    },
+    {
+      "id": "n_wsched",
+      "name": "Write Schedule",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1320,
+        120
+      ],
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1qtLGya59BnofBcmxJPTbU9MtL-ahvYNd6K6pyXl5DZs"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Schedule"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "schema": [],
+          "matchingColumns": [
+            "schedule_id"
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2e88CChbWkj7F5rM",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "n_sum",
+      "name": "Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        320
+      ],
+      "parameters": {
+        "jsCode": "const p = $('Plan').first().json;\nreturn [{ json: { ideas: p.ideaCount || 0, briefs: p.briefCount || 0, contents: p.contentCount || 0, schedules: p.scheduleCount || 0, ideaRows: (p.ideaUpdates || []).map(function(r){ return r.idea_id + '->' + r.platforms; }), briefRows: (p.briefUpdates || []).map(function(r){ return r.brief_id + '->' + r.platforms; }), contentRows: (p.contentUpdates || []).map(function(r){ return r.content_id + '->' + r.platforms; }), scheduleRows: (p.scheduleUpdates || []).map(function(r){ return r.schedule_id + '->' + r.platforms; }) } }];"
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Read Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Sheets": {
+      "main": [
+        [
+          {
+            "node": "Read Ideas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Ideas": {
+      "main": [
+        [
+          {
+            "node": "Read Briefs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Briefs": {
+      "main": [
+        [
+          {
+            "node": "Read Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Content": {
+      "main": [
+        [
+          {
+            "node": "Read Schedule",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Schedule": {
+      "main": [
+        [
+          {
+            "node": "Plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan": {
+      "main": [
+        [
+          {
+            "node": "Idea Items",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Brief Items",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Content Items",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Schedule Items",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Idea Items": {
+      "main": [
+        [
+          {
+            "node": "Write Ideas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Brief Items": {
+      "main": [
+        [
+          {
+            "node": "Write Briefs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Content Items": {
+      "main": [
+        [
+          {
+            "node": "Write Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Items": {
+      "main": [
+        [
+          {
+            "node": "Write Schedule",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jakarta"
+  },
+  "active": false
+}

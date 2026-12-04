@@ -6,9 +6,18 @@ const SS = '1qtLGya59BnofBcmxJPTbU9MtL-ahvYNd6K6pyXl5DZs';
 
 const CREDS = {
   sheets: { googleSheetsOAuth2Api: { id: '2e88CChbWkj7F5rM', name: 'Google Sheets account' } },
-  openrouter: { openRouterApi: { id: 'LAz7a5RJM1fFRn18', name: 'OpenRouter account' } },
+  opencode: { openAiApi: { id: 'qwjeWwDQxmFLXcLQ', name: 'OpenAI account' } },
   telegram: { telegramApi: { id: 'Z0cUAyunIqDTMyIS', name: 'Telegram account' } },
   postiz: { httpHeaderAuth: { id: 'o93Jbm4reX9EA28J', name: 'Postiz Header Auth' } },
+  canva: { canvaOAuth2Api: { id: 'F9aFUxB0sxaXWw3X', name: 'Canva OAuth2 (Pipeline)' } },
+  anthropic: { anthropicApi: { id: 'iwtzJx0dXdbKX5A0', name: 'Anthropic account (WF04)' } },
+  openrouter: { openRouterApi: { id: 'LAz7a5RJM1fFRn18', name: 'OpenRouter account' } },
+};
+
+const CANVA = {
+  singleTemplateId: 'EAHcaOq0bT4',
+  carouselTemplateId: 'EAHcaCrkaQQ',
+  folderId: 'FAHcaOpvf-k',
 };
 
 function doc() {
@@ -91,6 +100,9 @@ function telegram(id, name, pos) {
       additionalFields: { parse_mode: 'HTML', appendAttribution: false },
     },
     credentials: CREDS.telegram,
+    retryOnFail: true,
+    maxTries: 5,
+    waitBetweenTries: 5000,
   };
 }
 
@@ -100,6 +112,9 @@ function httpJson(id, name, pos, method, url, opts) {
   if (opts.sheetsAuth) {
     p.authentication = 'predefinedCredentialType';
     p.nodeCredentialType = 'googleSheetsOAuth2Api';
+  } else if (opts.canvaAuth) {
+    p.authentication = 'predefinedCredentialType';
+    p.nodeCredentialType = 'canvaOAuth2Api';
   } else if (opts.headerAuth) {
     p.authentication = 'genericCredentialType';
     p.genericAuthType = 'httpHeaderAuth';
@@ -112,8 +127,91 @@ function httpJson(id, name, pos, method, url, opts) {
   if (opts.headers) p.headerParameters = { parameters: opts.headers };
   const n = { id, name, type: 'n8n-nodes-base.httpRequest', typeVersion: 4.2, position: pos, parameters: p };
   if (opts.sheetsAuth) n.credentials = CREDS.sheets;
+  else if (opts.canvaAuth) n.credentials = CREDS.canva;
   else if (opts.headerAuth) n.credentials = CREDS.postiz;
+  if (opts.onError) n.onError = opts.onError;
+  if (opts.retryOnFail) {
+    n.retryOnFail = true;
+    n.maxTries = opts.maxTries || 3;
+    n.waitBetweenTries = opts.waitBetweenTries || 2000;
+  }
   return n;
+}
+
+function httpFile(id, name, pos, url) {
+  return {
+    id,
+    name,
+    type: 'n8n-nodes-base.httpRequest',
+    typeVersion: 4.2,
+    position: pos,
+    parameters: {
+      method: 'GET',
+      url,
+      options: { response: { response: { responseFormat: 'file', outputPropertyName: 'data' } } },
+    },
+  };
+}
+
+function binaryToJson(id, name, pos, destinationKey) {
+  return {
+    id,
+    name,
+    type: 'n8n-nodes-base.moveBinaryData',
+    typeVersion: 1.1,
+    position: pos,
+    parameters: {
+      mode: 'binaryToJson',
+      setAllData: false,
+      sourceKey: 'data',
+      destinationKey,
+      options: { keepAsBase64: true },
+    },
+  };
+}
+
+function jsonToBinary(id, name, pos, sourceKey, destinationKey) {
+  return {
+    id,
+    name,
+    type: 'n8n-nodes-base.moveBinaryData',
+    typeVersion: 1.1,
+    position: pos,
+    parameters: {
+      mode: 'jsonToBinary',
+      convertAllData: false,
+      sourceKey,
+      destinationKey,
+      options: { useRawData: true, fileName: 'design.html', mimeType: 'text/html' },
+    },
+  };
+}
+
+function writeFile(id, name, pos, fileName, dataPropertyName) {
+  return {
+    id,
+    name,
+    type: 'n8n-nodes-base.readWriteFile',
+    typeVersion: 1.1,
+    position: pos,
+    parameters: {
+      operation: 'write',
+      fileName,
+      dataPropertyName: dataPropertyName || 'data',
+    },
+  };
+}
+
+function waitNode(id, name, pos, seconds, webhookId) {
+  return {
+    id,
+    name,
+    type: 'n8n-nodes-base.wait',
+    typeVersion: 1.1,
+    position: pos,
+    webhookId: webhookId || ('wait-' + id),
+    parameters: { resume: 'timeInterval', amount: seconds, unit: 'seconds' },
+  };
 }
 
 function executeWorkflowNode(id, name, pos, workflowId, workflowName, opts) {
@@ -150,16 +248,65 @@ function chain(id, name, pos, text) {
   };
 }
 
-function model(id, name, pos, modelName) {
+function model(id, name, pos, modelName, options) {
+  return {
+    id,
+    name,
+    type: '@n8n/n8n-nodes-langchain.lmChatOpenAi',
+    typeVersion: 1.3,
+    position: pos,
+    parameters: {
+      model: { __rl: true, mode: 'id', value: modelName || 'deepseek-v4.1-flash' },
+      responsesApiEnabled: false,
+      options: options || {},
+    },
+    credentials: CREDS.opencode,
+  };
+}
+
+function openRouterModel(id, name, pos, modelName, options) {
   return {
     id,
     name,
     type: '@n8n/n8n-nodes-langchain.lmChatOpenRouter',
     typeVersion: 1,
     position: pos,
-    parameters: { model: modelName || 'openai/gpt-4o-mini', options: {} },
+    parameters: {
+      model: modelName || 'anthropic/claude-sonnet-5',
+      options: options || { maxTokens: 8192, temperature: 0.6 },
+    },
     credentials: CREDS.openrouter,
   };
+}
+
+function anthropicModel(id, name, pos, modelName, options) {
+  return {
+    id,
+    name,
+    type: '@n8n/n8n-nodes-langchain.lmChatAnthropic',
+    typeVersion: 1.6,
+    position: pos,
+    parameters: {
+      model: { __rl: true, mode: 'id', value: modelName || 'claude-sonnet-5' },
+      options: options || { maxTokensToSample: 8192, temperature: 0.6 },
+    },
+    credentials: CREDS.anthropic,
+  };
+}
+
+function canvaNode(id, name, pos, parameters, opts) {
+  opts = opts || {};
+  const node = {
+    id,
+    name,
+    type: '@canva/n8n-nodes-canva.canva',
+    typeVersion: 1,
+    position: pos,
+    parameters,
+    credentials: CREDS.canva,
+  };
+  if (opts.onError) node.onError = opts.onError;
+  return node;
 }
 
 function connect(nodesInOrder, extra) {
@@ -179,7 +326,9 @@ function save(file, wf) {
   console.log('wrote ' + file);
 }
 
-const CLEAN = String.raw`function clean(s){ return String(s == null ? '' : s).replace(/[\p{Extended_Pictographic}\u200d\uFE0F]/gu, '').split(String.fromCharCode(96)).join('').replace(/[*~]/g, '').replace(/(^|\n)#{1,6}\s+/g, '$1').replace(/[ \t]+\n/g, '\n').replace(/[ \t]{2,}/g, ' ').trim(); }`;
+const CLEAN = String.raw`function clean(s){ return String(s == null ? '' : s).replace(/[^\x20-\x7E\n]/g, ' ').split(String.fromCharCode(96)).join('').replace(/[*~]/g, '').replace(/(^|\n)#{1,6}\s+/g, '$1').replace(/[ ]+\n/g, '\n').replace(/ {2,}/g, ' ').trim(); }
+function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function cut(s, n){ s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1).trim() + '...' : s; }`;
 
 function baseSettings(extra) {
   return Object.assign({ executionOrder: 'v1', timezone: 'Asia/Jakarta' }, extra || {});
@@ -208,6 +357,7 @@ module.exports = {
   SS,
   CLEAN,
   CREDS,
+  CANVA,
   doc,
   sheet,
   gsRead,
@@ -219,9 +369,17 @@ module.exports = {
   setNode,
   telegram,
   httpJson,
+  httpFile,
+  binaryToJson,
+  jsonToBinary,
+  writeFile,
+  waitNode,
   executeWorkflowNode,
   chain,
   model,
+  openRouterModel,
+  anthropicModel,
+  canvaNode,
   connect,
   save,
   baseSettings,

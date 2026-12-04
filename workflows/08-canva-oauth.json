@@ -1,5 +1,5 @@
 {
-  "name": "06 - Canva OAuth Token Generator",
+  "name": "08 - Canva OAuth Token Generator",
   "nodes": [
     {
       "id": "n_wh",
@@ -10,6 +10,7 @@
         0,
         0
       ],
+      "webhookId": "21480460-39bb-4874-8111-27c3581c9ee0",
       "parameters": {
         "httpMethod": "GET",
         "path": "canva-oauth",

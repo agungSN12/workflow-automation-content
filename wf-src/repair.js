@@ -24,7 +24,7 @@ const planCode = [
   "const sDel = [];",
   "Object.keys(groups).forEach(function(k){ const arr = groups[k].slice().sort(function(a,b){ return String(a.o.updated_at || a.o.created_at || '').localeCompare(String(b.o.updated_at || b.o.created_at || '')) || (a.row - b.row); }); arr.pop(); arr.forEach(function(x){ sDel.push(x.row); }); });",
   "reqs.push.apply(reqs, delReqs('Schedule', merges(sDel)));",
-  "const expected = ['content_id','date','idea_id','format','platforms','brief_json','ig_caption','ig_slides_json','threads_json','canva_design_ids','canva_edit_urls','media_json','status','prev_status','approved_at','postiz_post_ids','postiz_group_id','posted_at','error','deleted_at','delete_reason','restored_at','created_at','updated_at'];",
+  "const expected = ['content_id','date','idea_id','format','platforms','brief_json','ig_caption','ig_slides_json','threads_json','canva_design_ids','canva_edit_urls','canva_template_id','media_json','status','prev_status','approved_at','postiz_post_ids','postiz_group_id','posted_at','error','deleted_at','delete_reason','restored_at','created_at','updated_at'];",
   "const cv = vals('Content');",
   "const ch = cv[0] || [];",
   "const crows = cv.slice(1);",

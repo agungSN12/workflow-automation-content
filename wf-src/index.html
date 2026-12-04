@@ -1,0 +1,95 @@
+function normHex(v) { let s = String(v || '').trim(); if (!/^#[0-9a-f]{6}$/i.test(s)) s = '#F3EDE3'; return s; }
+function rgb(hex) { const h = normHex(hex).slice(1); return [parseInt(h.slice(0,2),16), parseInt(h.slice(2,4),16), parseInt(h.slice(4,6),16)]; }
+function lin(c) { c = c / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+function lum(hex) { const c = rgb(hex); return 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]); }
+function contrast(a, b) { const l1 = lum(a), l2 = lum(b); const hi = Math.max(l1,l2), lo = Math.min(l1,l2); return (hi + 0.05) / (lo + 0.05); }
+function pickPlate(assetColor, bgColor) {
+const a = normHex(assetColor), b = normHex(bgColor);
+if (contrast(a, b) >= 3) return null;
+const candidates = ['#F7F3EA', '#0B1F33', '#FFFFFF', '#005A9C', '#E4D6C3'];
+let best = null, bestScore = -1;
+candidates.forEach(function(c){
+const ca = contrast(a, c), cb = contrast(c, b);
+const ok = ca >= 4.5 && cb >= 3;
+const score = Math.min(ca, cb);
+if (ok && score > bestScore) { best = { color: c, warning: '' }; bestScore = score; }
+if (!best && score > bestScore) { best = { color: c, warning: 'kontras plate di bawah target' }; bestScore = score; }
+});
+return best;
+}
+function escAttr(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+const base = ($('Parse Design').first().json) || {};
+const cfg = base.cfg || {};
+const logoB64 = ($('Logo Base64').first().json || {}).logoBase64 || '';
+const cpB64 = ($('CP Base64').first().json || {}).cpBase64 || '';
+if (!logoB64 || !cpB64) {
+return [{ json: Object.assign({}, base, { design_error: 'Logo/CP tidak berhasil diambil dari R2' }) }];
+}
+const logoUri = 'data:image/png;base64,' + logoB64;
+const cpUri = 'data:image/png;base64,' + cpB64;
+const logoAsset = cfg.logo_asset_color || '#005A9C';
+const cpAsset = cfg.cp_asset_color || '#0B1F33';
+const slides = Array.isArray(base.slides) ? base.slides : [];
+const warnings = [];
+const pages = slides.map(function(s, i){
+const logoPlate = pickPlate(logoAsset, s.logo_bg_color);
+const cpPlate = pickPlate(cpAsset, s.cp_bg_color);
+if (logoPlate && logoPlate.warning) warnings.push('slide ' + (i+1) + ' logo: ' + logoPlate.warning);
+if (cpPlate && cpPlate.warning) warnings.push('slide ' + (i+1) + ' cp: ' + cpPlate.warning);
+const logoPlateHtml = logoPlate ? '
+<div class="brand-plate"
+     style="left:58px;
+            top:42px;
+            width:188px;
+            height:188px;
+            background:' + logoPlate.color + '"></div>
+' : '';
+const cpPlateHtml = cpPlate ? '
+<div class="brand-plate"
+     style="right:56px;
+            bottom:32px;
+            width:252px;
+            height:148px;
+            background:' + cpPlate.color + '"></div>
+' : '';
+return '
+<section class="page"
+         data-document-role="page"
+         data-label="' + escAttr(s.label) + '">
+  ' +
+  '
+  <div class="slide-content">' + String(s.html || '') + '</div>
+  ' +
+  logoPlateHtml +
+  '<img class="brand-logo" src="' + logoUri + '" alt="logo">' +
+  cpPlateHtml +
+  '<img class="brand-cp" src="' + cpUri + '" alt="cp">' +
+  '
+</section>
+';
+}).join('\n');
+const html = '<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8">
+    <style>' +
+  '*{box-sizing:border-box;margin:0;padding:0}' +
+  'body{margin:0;background:#d9d9d9}' +
+  'section.page{position:relative;width:1080px;height:1350px;overflow:hidden;font-family:Poppins,Arial,sans-serif;page-break-after:always}' +
+  'section.page:last-child{page-break-after:auto}' +
+  '.slide-content{position:absolute;left:0;top:0;width:1080px;height:1350px;overflow:hidden}' +
+  '.brand-logo{position:absolute;left:72px;top:56px;width:160px;height:160px;z-index:9999}' +
+  '.brand-cp{position:absolute;right:72px;bottom:48px;width:220px;height:116px;z-index:9999}' +
+  '.brand-plate{position:absolute;z-index:9998;border-radius:18px}' +
+  '
+    </style>
+  </head>
+  <body>' + pages + '</body>
+</html>
+';
+const token = String(base.content_id || 'run').replace(/[^A-Za-z0-9_-]/g, '') + '-' + Math.random().toString(16).slice(2, 8);
+const baseUrl = String(cfg.design_asset_base_url || 'https://n8n.sukajadisumedang.site/webhook/wf04-asset');
+const assetUrl = baseUrl + '?id=' + encodeURIComponent(token);
+const filePath = '/home/node/.n8n-files/wf04-' + token + '.html';
+const canvaTitle = String(base.canvaTitle || ('IG ' + base.date + ' - ' + base.topic)).slice(0, 50);
+return [{ json: Object.assign({}, base, { html: html, token: token, assetUrl: assetUrl, filePath: filePath, canvaTitle: canvaTitle, page_count: slides.length, folderId: String((cfg.canva_folder_id || '')), plate_warnings: warnings, design_error: '' }) }];

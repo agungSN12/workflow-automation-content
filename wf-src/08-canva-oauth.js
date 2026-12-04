@@ -87,6 +87,7 @@ const nodes = [
     type: "n8n-nodes-base.webhook",
     typeVersion: 2.2,
     position: [0, 0],
+    webhookId: "21480460-39bb-4874-8111-27c3581c9ee0",
     parameters: { httpMethod: "GET", path: "canva-oauth", authentication: "none", responseMode: "responseNode", options: {} },
   },
   {
@@ -240,8 +241,8 @@ connections["Parse Callback"] = { main: [[{ node: "Respond Callback", type: "mai
 connections["Canva Refresh"] = { main: [[{ node: "Parse Refresh", type: "main", index: 0 }]] };
 connections["Parse Refresh"] = { main: [[{ node: "Respond Refresh", type: "main", index: 0 }]] };
 
-L.save("06-canva-oauth.json", {
-  name: "06 - Canva OAuth Token Generator",
+L.save("08-canva-oauth.json", {
+  name: "08 - Canva OAuth Token Generator",
   nodes,
   connections,
   settings: L.baseSettings(),

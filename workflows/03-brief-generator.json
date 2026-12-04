@@ -1,0 +1,680 @@
+{
+  "name": "03 - Brief Generator",
+  "nodes": [
+    {
+      "id": "n_ewt",
+      "name": "Execute Workflow Trigger",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -40,
+        0
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "n_manual",
+      "name": "Manual Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        200
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "n_set",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        180,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "spreadsheetId",
+              "value": "1qtLGya59BnofBcmxJPTbU9MtL-ahvYNd6K6pyXl5DZs",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n_sheets",
+      "name": "Read Sheets",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        400,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://sheets.googleapis.com/v4/spreadsheets/{{ $json.spreadsheetId }}/values:batchGet?ranges=Config!A%3AZ&ranges=Ideas!A%3AZ&ranges=Briefs!A%3AZ&ranges=Guidelines!A%3AZ&ranges=Insights!A%3AZ",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api"
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2e88CChbWkj7F5rM",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "n_cfg",
+      "name": "Read Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        620,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const api = $('Read Sheets').first().json;\nconst vr = (api.valueRanges || []).find(function(v){ return String(v.range || '').indexOf('Config!') === 0; });\nconst values = (vr && vr.values) || [];\nif (values.length < 2) { return [{ json: {} }]; }\nconst headers = values[0];\nreturn values.slice(1).map(function(r){ const o = {}; headers.forEach(function(h, i){ o[h] = r[i] !== undefined ? r[i] : ''; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_ideas",
+      "name": "Read Ideas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        620,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const api = $('Read Sheets').first().json;\nconst vr = (api.valueRanges || []).find(function(v){ return String(v.range || '').indexOf('Ideas!') === 0; });\nconst values = (vr && vr.values) || [];\nif (values.length < 2) { return [{ json: {} }]; }\nconst headers = values[0];\nreturn values.slice(1).map(function(r){ const o = {}; headers.forEach(function(h, i){ o[h] = r[i] !== undefined ? r[i] : ''; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_briefs",
+      "name": "Read Briefs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        840,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const api = $('Read Sheets').first().json;\nconst vr = (api.valueRanges || []).find(function(v){ return String(v.range || '').indexOf('Briefs!') === 0; });\nconst values = (vr && vr.values) || [];\nif (values.length < 2) { return [{ json: {} }]; }\nconst headers = values[0];\nreturn values.slice(1).map(function(r){ const o = {}; headers.forEach(function(h, i){ o[h] = r[i] !== undefined ? r[i] : ''; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_guide",
+      "name": "Read Guidelines",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1060,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const api = $('Read Sheets').first().json;\nconst vr = (api.valueRanges || []).find(function(v){ return String(v.range || '').indexOf('Guidelines!') === 0; });\nconst values = (vr && vr.values) || [];\nif (values.length < 2) { return [{ json: {} }]; }\nconst headers = values[0];\nreturn values.slice(1).map(function(r){ const o = {}; headers.forEach(function(h, i){ o[h] = r[i] !== undefined ? r[i] : ''; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_ins",
+      "name": "Read Insights",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const api = $('Read Sheets').first().json;\nconst vr = (api.valueRanges || []).find(function(v){ return String(v.range || '').indexOf('Insights!') === 0; });\nconst values = (vr && vr.values) || [];\nif (values.length < 2) { return [{ json: {} }]; }\nconst headers = values[0];\nreturn values.slice(1).map(function(r){ const o = {}; headers.forEach(function(h, i){ o[h] = r[i] !== undefined ? r[i] : ''; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_pick",
+      "name": "Pick Targets",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1500,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const cfg = {};\n$('Read Config').all().forEach(function(i){ if (i.json.key) cfg[String(i.json.key).trim()] = i.json.value; });\nconst ideas = $('Read Ideas').all().map(function(i){ return i.json; });\nconst briefs = $('Read Briefs').all().map(function(i){ return i.json; });\nconst guides = $('Read Guidelines').all().map(function(i){ return i.json; });\nconst insights = $('Read Insights').all().map(function(i){ return i.json; }).slice(-5);\nconst latest = {};\nguides.forEach(function(g){ var p = g.platform; var v = Number(g.version) || 1; if (!latest[p] || v > latest[p].version) latest[p] = { platform: p, version: v, max_chars: g.max_chars, hook_rules: g.hook_rules, structure: g.structure, caption_style: g.caption_style, hashtag_rules: g.hashtag_rules, cta_rules: g.cta_rules, visual_rules: g.visual_rules }; });\nlet trig = {};\ntry { trig = $('Execute Workflow Trigger').first().json || {}; } catch (e) { trig = {}; }\nfunction parseJson(v){ try { return JSON.parse(v || '{}') || {}; } catch (e) { return {}; } }\nfunction wib() { return new Date(Date.now() + 7 * 3600 * 1000); }\nfunction ymd(d) { return d.toISOString().slice(0, 10); }\nfunction briefForIdea(id) { return briefs.find(function(b){ return String(b.idea_id) === String(id) && String(b.brief_id || '').indexOf('BRF-') === 0; }) || null; }\nconst isRegen = !!trig.brief_id;\nlet targets = [];\nif (isRegen) {\n  const b = briefs.find(function(x){ return String(x.brief_id) === String(trig.brief_id); });\n  if (b) targets.push({ brief: b, idea: ideas.find(function(i){ return String(i.idea_id) === String(b.idea_id); }) || {}, isRegen: true });\n} else if (Array.isArray(trig.idea_ids) && trig.idea_ids.length) {\n  trig.idea_ids.forEach(function(id){ const idea = ideas.find(function(x){ return String(x.idea_id) === String(id); }); if (idea) targets.push({ idea: idea, brief: briefForIdea(idea.idea_id), isRegen: false }); });\n} else if (trig.idea_id) {\n  const idea = ideas.find(function(x){ return String(x.idea_id) === String(trig.idea_id); });\n  if (idea) targets.push({ idea: idea, brief: briefForIdea(idea.idea_id), isRegen: false });\n} else {\n  const activeWeeks = Array.from(new Set(ideas.filter(function(i){ return i.status === 'approved'; }).map(function(i){ return i.week; }).filter(Boolean))).sort();\n  const activeWeek = activeWeeks[activeWeeks.length - 1] || '';\n  ideas.filter(function(i){ return i.status === 'approved' && i.week === activeWeek; }).forEach(function(idea){\n    const ex = briefForIdea(idea.idea_id);\n    if (!ex || ex.status !== 'approved') targets.push({ idea: idea, brief: ex, isRegen: false });\n  });\n}\nif (!targets.length) { return []; }\nconst chatId = String(trig.chatId || cfg.telegram_chat_id || '');\nconst instruction = String(trig.instruction || '');\nreturn targets.map(function(t){\n  const idea = t.idea || {};\n  const b = t.brief || null;\n  const date = (b && b.date) || '';\n  const briefId = (b && b.brief_id) || ('BRF-' + (idea.idea_id || ('T' + Date.now())));\n  const existingBrief = parseJson(b && b.brief_json);\n  const topic = (b && b.topic) || idea.topic || '';\n  const angle = (b && b.angle) || idea.angle || '';\n  const fmt = String((b && b.format) || idea.format_hint || 'single').toLowerCase();\n  const platforms = fmt === 'thread' ? 'threads' : 'instagram';\n  const productKnowledge = String(cfg.product_knowledge || '').trim() || \"MAJOLIO adalah satu sistem bisnis terhubung untuk bisnis jasa berbasis proyek.\\nAlur: Sales -> Projects -> Finance -> Books -> Reports.\\nJanji inti: deal menang jadi proyek, milestone proyek jadi invoice, pembayaran jadi jurnal, laporan membaca ledger yang sama. Tidak ada input ulang antar modul.\\n\\nKEMAMPUAN TERDOKUMENTASI (jangan mengarang di luar ini):\\n- Sales: pipeline lead -> follow_up -> quotation -> negotiation -> won/lost; client, contact, activity.\\n- Deal menang bisa otomatis membuat proyek terhubung klien dengan Phase 1.\\n- Quotation: line items, pajak, diskon, payment terms, e-signature, link publik tanpa login, quote lain auto-decline saat satu diterima.\\n- Project: phase, task, milestone, dependency, komentar, attachment, budget vs actual, timeline publik tanpa login.\\n- Invoice: dari milestone atau quotation accepted, PPN, PPh withholding, partial payment, reversal, link publik dan PDF.\\n- Expense: direct atau indirect, vendor, kategori, pajak, attachment, link ke budget item; vendor aging.\\n- Other income, cash account, transfer, dan cash flow forecast.\\n- Accounting: chart of accounts, jurnal otomatis dari invoice/payment/expense/other income/asset/manual entry, manual entry draft/publish/reverse, aset dan depresiasi, period lock, audit log.\\n- Profitabilitas per proyek dari ledger; overhead allocation; 11 laporan (P&L, balance sheet, cash flow statement, GL, cash flow forecast, profitability breakdown, profitability projection, WIP unbilled, invoice aging, tax summary, vendor aging); share publik dan PDF.\\n- Tim: multi-organisasi, 5 role template (Owner, Manager, Member, Sales, Finance), permission per fitur dengan visibility own/team/all, privilege ceiling, invite, onboarding, audit.\\n- UI modern, dark mode, state loading/empty/error, bilingual EN/ID; paket Starter/Growth/Pro dengan trial 14 hari Pro.\\n\\n7 PILLAR PESAN:\\n1. Satu sistem terhubung, nol input ulang.\\n2. Uang dibangun di dalamnya, bukan task board dengan billing tempelan.\\n3. Akuntansi terjadi otomatis sebagai efek dari kerja nyata.\\n4. Profit dan kas terlihat saat masih bisa bertindak, bersumber dari ledger.\\n5. Pengalaman klien lebih baik tanpa kerja ekstra lewat link publik.\\n6. Kontrol tanpa friksi lewat role, permission, visibility, dan audit.\\n7. Cocok dengan cara bisnis proyek benar-benar berjalan: deal, phase, milestone, budget, termin.\";\n  const fieldProblemMap = String(cfg.field_problem_map || '').trim() || \"1. bagian 2.5 Deal won to project | Nama klien, nilai deal, dan tenggat diketik ulang ke spreadsheet proyek; tiap tim punya versi data sendiri | Deal won otomatis membuat proyek yang terhubung ke klien dan Phase 1 | Pillar 1\\n2. bagian 2.4 Quotation lifecycle | Revisi dan approval bolak-balik via chat/email; saat satu quote diterima, quote lain masih aktif | Link publik dan e-sign tanpa login; quote lain auto-decline; deal sync ke won | Pillar 1, 5\\n3. bagian 2.8 Invoices and payments | Pembayaran parsial dan PPh dicatat manual; aging piutang ditebak | Partial payment, PPh withholding, dan aging otomatis dari data yang sama | Pillar 2, 4\\n4. bagian 2.7 Expenses and vendors | Biaya proyek tercecer; budget versus actual tidak kelihatan sampai akhir | Expense langsung ke budget item; vendor aging; budget versus actual per proyek | Pillar 2, 4\\n5. bagian 2.10 Journal and period lock | Transaksi diketik ulang ke jurnal; tutup buku panik dan rawan salah | Jurnal otomatis dari invoice, payment, expense; period lock; audit log | Pillar 3\\n6. bagian 2.11 Profitability | Profit proyek baru diketahui setelah laporan akuntan keluar | Profit per proyek dari ledger per cutoff | Pillar 4\\n7. bagian 2.9 Other income and cash flow | Arus kas hanya perasaan; tidak ada perkiraan | Kas aktual plus perkiraan dari invoice, expense, dan income | Pillar 4\\n8. bagian 2.12 Reports and sharing | Laporan disusun manual; klien terus minta update | 11 laporan siap; share link publik dan PDF | Pillar 5\\n9. bagian 2.6 Project delivery and budget | Budget dibuat tapi tidak dipakai; overspend ketahuan telat | Budget open dengan item; expense terhubung; budget versus actual | Pillar 2, 4\\n10. bagian 2.2 Members and roles | Akses longgar; data sensitif terlihat semua orang | Role template, permission per fitur, visibility own/team/all, audit | Pillar 6\\n11. bagian 2.14 Notifications | Follow-up, milestone, dan invoice jatuh tempo terlewat | Daily checks in-app untuk follow-up, milestone, invoice overdue, task due | Pillar 7\\n12. bagian 2.13 Approvals and signatures | Tanda tangan dokumen lewat scan/chat; status tidak jelas | Signature request pending/approved/rejected dengan notifikasi | Pillar 5\\n13. bagian 2.10 Assets | Depresiasi aset terlewat atau dihitung manual | Aset dan depresiasi bulanan otomatis; revaluasi/disposal tercatat | Pillar 3\\n14. bagian 2.1 Onboarding and multi-org | Tim baru dan organisasi kedua membuat akses kacau | Org picker, invite dengan role template, onboarding | Pillar 6, 7\";\n  const groundingRules = String(cfg.grounding_rules || '').trim() || \"ATURAN GROUNDING IDE DAN BRIEF:\\n- Setiap ide atau brief WAJIB berangkat dari SATU baris FIELD PROBLEM MAP dan menyebut alur/bagian -nya.\\n- audience_pain WAJIB menyebut momen operasional spesifik: siapa mengerjakan apa, apa yang diketik ulang, ditebak, atau terlewat. Bukan keluhan umum.\\n- product_proof HANYA dari KEMAMPUAN TERDOKUMENTASI. Dilarang mengarang fitur, angka, studi kasus, atau testimoni.\\n- Satu ide sama dengan satu masalah dan satu pillar utama. Dilarang ide generik tanpa alur atau fitur MAJOLIO yang konkret.\\n- Bahasa Indonesia, edukatif dan consultative, tanpa hype, tanpa em-dash, tanpa emoji.\";\n  const basePrompt = [\n    'Kamu content strategist senior untuk brand berikut.',\n    'BRAND: ' + JSON.stringify({ brand_name: cfg.brand_name, niche: cfg.niche, audience: cfg.audience, tone: cfg.tone, offer: cfg.offer, cta_link: cfg.cta_link, brand_colors: cfg.brand_colors, brand_fonts: cfg.brand_fonts, layout_style: cfg.layout_style || cfg.image_style }),\n    'TOPIK: ' + topic,\n    'ANGLE AWAL: ' + angle,\n    'FORMAT SARAN: ' + fmt,\n    'PLATFORM: ' + platforms,\n    'ATURAN PLATFORM: format thread hanya untuk Threads; single/carousel hanya untuk Instagram. Jangan digabung.',\n    'HOOK AWAL: ' + (idea.hook || ''),\n    'PRODUCT KNOWLEDGE (SUMBER KEBENARAN, jangan mengarang di luar ini):',\n    productKnowledge,\n    'FIELD PROBLEM MAP (brief wajib terikat pada SATU baris):',\n    fieldProblemMap,\n    'ATURAN GROUNDING:',\n    groundingRules,\n    'GUIDELINE INSTAGRAM: ' + JSON.stringify(latest.instagram || {}),\n    'GUIDELINE THREADS: ' + JSON.stringify(latest.threads || {}),\n    'INSIGHTS TERAKHIR: ' + JSON.stringify(insights),\n    '',\n    'Buat content brief. Balas HANYA JSON valid tanpa markdown, format:',\n    'Tulis teks polos, bahasa natural, tanpa emoji, tanpa *, _, backtick, ~, atau heading #. Boleh hashtag. Hindari tanda seru berlebihan.',\n    '{\"format\":\"single|carousel|thread\",\"pillar\":1,\"source_flow\":\"bagian 2.5 Deal won to project\",\"objective\":\"...\",\"audience_pain\":\"...\",\"angle\":\"...\",\"hook\":\"...\",\"key_points\":[\"...\"],\"product_proof\":[\"...\"],\"cta\":\"...\",\"visual_direction\":\"...\",\"visual_mode\":\"problem_product|flow_diagram|other\",\"slide_count\":5,\"thread_count\":4,\"do\":[\"...\"],\"dont\":[\"...\"]}',\n    'ATURAN BRIEF:',\n    '- source_flow WAJIB merujuk satu baris FIELD PROBLEM MAP, tulis bagian dan nama alurnya.',\n    '- pillar WAJIB angka 1-7 sesuai 7 PILLAR PESAN.',\n    '- audience_pain WAJIB momen operasional spesifik, bukan keluhan umum.',\n    '- product_proof WAJIB daftar fitur terdokumentasi yang mendukung. Dilarang mengarang.',\n    '- visual_mode: problem_product untuk brief masalah, flow_diagram untuk brief alur, other bila tidak cocok.',\n    '- slide_count default 5. thread_count 3-6.'\n  ].join('\\n');\n  const patchPrompt = [\n    'Kamu editor data content brief JSON. JANGAN menulis ulang seluruh data.',\n    'DATA SAAT INI:',\n    JSON.stringify(existingBrief),\n    '',\n    'INSTRUKSI ADMIN:',\n    (instruction || '(tidak ada)'),\n    '',\n    'Aturan:',\n    '- Ubah HANYA bagian yang diminta instruksi. Field lain WAJIB tetap sama.',\n    '- Balas HANYA JSON object patch berisi field yang berubah. Key harus sama dengan DATA.',\n    '- Field yang boleh: format, pillar, source_flow, objective, audience_pain, angle, hook, key_points, product_proof, cta, visual_direction, visual_mode, slide_count, thread_count, do, dont.',\n    '- Jika instruksi menyebut HOOK, ubah field \"hook\".',\n    '- Tanpa penjelasan, tanpa markdown. Jika tidak ada perubahan, balas {}.'\n  ].join('\\n');\n  return { json: { brief_id: briefId, week: (b && b.week) || idea.week || '', day: '', date: date, idea_id: (b && b.idea_id) || idea.idea_id || '', topic: topic, angle: angle, format: fmt, platforms: platforms, existing: b || null, existingBrief: existingBrief, basePrompt: basePrompt, patchPrompt: patchPrompt, isRegen: t.isRegen, instruction: instruction, cfg: cfg, chatId: chatId } };\n});"
+      }
+    },
+    {
+      "id": "n_ifregen",
+      "name": "Is Regen",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1720,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cn_ifregen",
+              "leftValue": "={{ $json.isRegen }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n_patch",
+      "name": "Patch Editor",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        1940,
+        -180
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.patchPrompt }}",
+        "batching": {}
+      }
+    },
+    {
+      "id": "n_mp",
+      "name": "Patch Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1940,
+        40
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "deepseek-v4.1-flash"
+        },
+        "responsesApiEnabled": false,
+        "options": {}
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "qwjeWwDQxmFLXcLQ",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "id": "n_apply",
+      "name": "Apply Brief Patch",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        -180
+      ],
+      "parameters": {
+        "jsCode": "function parseJson(text){ let s = String(text||'').trim().replace(/^```(?:json)?/i,'').replace(/```$/,'').trim(); try { return JSON.parse(s); } catch(e) {} const m = s.match(/\\{[\\s\\S]*\\}/); if (m) { try { return JSON.parse(m[0]); } catch(e) {} } return null; }\nconst targets = $('Pick Targets').all().map(function(i){ return i.json; });\nconst outs = $input.all();\nfunction clean(s){ return String(s == null ? '' : s).replace(/[^\\x20-\\x7E\\n]/g, ' ').split(String.fromCharCode(96)).join('').replace(/[*~]/g, '').replace(/(^|\\n)#{1,6}\\s+/g, '$1').replace(/[ ]+\\n/g, '\\n').replace(/ {2,}/g, ' ').trim(); }\nfunction esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }\nfunction cut(s, n){ s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1).trim() + '...' : s; }\nconst ts = new Date().toISOString();\nconst ALLOWED = ['format','pillar','source_flow','objective','audience_pain','angle','hook','key_points','product_proof','cta','visual_direction','visual_mode','slide_count','thread_count','do','dont'];\nreturn outs.map(function(o, i){\n  const t = targets[i] || targets[0] || {};\n  const ex = t.existing || {};\n  const base = Object.assign({}, t.existingBrief || {});\n  const patch = parseJson(o.json.text) || {};\n  const changed = [];\n  ALLOWED.forEach(function(k){ if (patch[k] === undefined) return; const bv = base[k]; const pv = patch[k]; if (Array.isArray(bv) !== Array.isArray(pv)) return; if (typeof bv === 'string' && typeof pv !== 'string') return; if ((typeof bv === 'number') && typeof pv !== 'number') return; if (JSON.stringify(bv) !== JSON.stringify(pv)) { base[k] = pv; changed.push(k); } });\n  if (Array.isArray(base.key_points)) base.key_points = base.key_points.map(clean);\n  if (Array.isArray(base.product_proof)) base.product_proof = base.product_proof.map(clean);\n  if (Array.isArray(base.do)) base.do = base.do.map(clean);\n  if (Array.isArray(base.dont)) base.dont = base.dont.map(clean);\n  ['objective','audience_pain','angle','hook','cta','visual_direction','source_flow','visual_mode'].forEach(function(k){ if (base[k] !== undefined) base[k] = clean(base[k]); });\n  if (base.pillar !== undefined) { var bpv = Number(base.pillar); base.pillar = (bpv >= 1 && bpv <= 7) ? bpv : 1; }\n  const fmt0 = String(base.format || t.format || 'single').toLowerCase();\n  const fmt = ['single','carousel','thread'].indexOf(fmt0) >= 0 ? fmt0 : 'single';\n  base.format = fmt;\n  const platforms = fmt === 'thread' ? 'threads' : 'instagram';\n  return { json: { brief_id: t.brief_id, week: t.week, day: t.day, date: t.date, idea_id: t.idea_id, topic: t.topic, angle: t.angle, format: fmt, platforms: platforms, brief_json: JSON.stringify(base), status: ex.status || 'pending_approval', prev_status: ex.prev_status || '', approved_at: ex.approved_at || '', created_at: ex.created_at || ts, updated_at: ts, _changed: changed } };\n});"
+      }
+    },
+    {
+      "id": "n_brief",
+      "name": "Brief LLM",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        1940,
+        200
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.basePrompt }}",
+        "batching": {}
+      }
+    },
+    {
+      "id": "n_m2",
+      "name": "Brief Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1940,
+        420
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "deepseek-v4.1-flash"
+        },
+        "responsesApiEnabled": false,
+        "options": {}
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "qwjeWwDQxmFLXcLQ",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "id": "n_parse",
+      "name": "Parse Brief",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        200
+      ],
+      "parameters": {
+        "jsCode": "function extract(text) { let s = String(text || '').trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim(); try { return JSON.parse(s); } catch (e) {} const m = s.match(/\\{[\\s\\S]*\\}/); if (m) { try { return JSON.parse(m[0]); } catch (e) {} } return null; }\nconst targets = $('Pick Targets').all().map(function(i){ return i.json; });\nconst outs = $input.all();\nfunction clean(s){ return String(s == null ? '' : s).replace(/[^\\x20-\\x7E\\n]/g, ' ').split(String.fromCharCode(96)).join('').replace(/[*~]/g, '').replace(/(^|\\n)#{1,6}\\s+/g, '$1').replace(/[ ]+\\n/g, '\\n').replace(/ {2,}/g, ' ').trim(); }\nfunction esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }\nfunction cut(s, n){ s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1).trim() + '...' : s; }\nconst ts = new Date().toISOString();\nreturn outs.map(function(o, i){\n  const t = targets[i] || targets[0] || {};\n  const ex = t.existing || {};\n  const brief = extract(o.json.text);\n  if (!brief || typeof brief !== 'object' || Array.isArray(brief)) { throw new Error('Brief LLM tidak mengembalikan JSON valid. Output: ' + String(o.json.text || '').slice(0, 300)); }\n  ['objective','audience_pain','angle','hook','cta','visual_direction','source_flow','visual_mode'].forEach(function(k){ if (brief[k] !== undefined) brief[k] = clean(brief[k]); });\n  if (Array.isArray(brief.key_points)) brief.key_points = brief.key_points.map(clean);\n  if (Array.isArray(brief.product_proof)) brief.product_proof = brief.product_proof.map(clean);\n  if (Array.isArray(brief.do)) brief.do = brief.do.map(clean);\n  if (Array.isArray(brief.dont)) brief.dont = brief.dont.map(clean);\n  if (brief.pillar !== undefined) { var pv = Number(brief.pillar); brief.pillar = (pv >= 1 && pv <= 7) ? pv : 1; }\n  if (brief.source_flow === undefined) brief.source_flow = '';\n  if (!Array.isArray(brief.product_proof)) brief.product_proof = [];\n  let fmt = String(brief.format || t.format || 'single').toLowerCase();\n  if (['single','carousel','thread'].indexOf(fmt) < 0) fmt = String(t.format || 'single').toLowerCase();\n  if (['single','carousel','thread'].indexOf(fmt) < 0) fmt = 'single';\n  brief.format = fmt;\n  const platforms = fmt === 'thread' ? 'threads' : 'instagram';\n  return { json: { brief_id: t.brief_id, week: t.week, day: t.day, date: t.date, idea_id: t.idea_id, topic: t.topic, angle: t.angle, format: fmt, platforms: platforms, brief_json: JSON.stringify(brief), status: 'pending_approval', prev_status: ex.status || '', approved_at: '', created_at: ex.created_at || ts, updated_at: ts, _changed: [] } };\n});"
+      }
+    },
+    {
+      "id": "n_clean",
+      "name": "Clean Briefs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2380,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const allowed = ['brief_id','week','day','date','idea_id','topic','angle','format','platforms','brief_json','status','prev_status','approved_at','created_at','updated_at'];\nreturn $input.all().map(function(i){ const o = {}; allowed.forEach(function(k){ if (i.json[k] !== undefined) o[k] = i.json[k]; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_save",
+      "name": "Upsert Briefs",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2600,
+        0
+      ],
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1qtLGya59BnofBcmxJPTbU9MtL-ahvYNd6K6pyXl5DZs"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Briefs"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "schema": [],
+          "matchingColumns": [
+            "brief_id"
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2e88CChbWkj7F5rM",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "n_tg",
+      "name": "Build Telegram",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2820,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const targets = $('Pick Targets').all().map(function(i){ return i.json; });\nconst t0 = targets[0] || {};\nconst cfg = t0.cfg || {};\nconst chatId = t0.chatId || cfg.telegram_chat_id || '';\nfunction clean(s){ return String(s == null ? '' : s).replace(/[^\\x20-\\x7E\\n]/g, ' ').split(String.fromCharCode(96)).join('').replace(/[*~]/g, '').replace(/(^|\\n)#{1,6}\\s+/g, '$1').replace(/[ ]+\\n/g, '\\n').replace(/ {2,}/g, ' ').trim(); }\nfunction esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }\nfunction cut(s, n){ s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1).trim() + '...' : s; }\nlet rows = [];\nif (t0.isRegen) { try { rows = $('Apply Brief Patch').all().map(function(i){ return i.json; }); } catch (e) { rows = []; } }\nelse { try { rows = $('Parse Brief').all().map(function(i){ return i.json; }); } catch (e) { rows = []; } }\nreturn rows.map(function(r){\n  let b = {}; try { b = JSON.parse(r.brief_json || '{}'); } catch (e) { b = {}; }\n  const kp = Array.isArray(b.key_points) ? b.key_points : [];\n  const dos = Array.isArray(b.do) ? b.do : [];\n  const donts = Array.isArray(b.dont) ? b.dont : [];\n  const changed = Array.isArray(r._changed) ? r._changed : [];\n  let t = t0.isRegen ? '<b>BRIEF DIEDIT</b>' : '<b>BRIEF SIAP REVIEW</b>';\n  t += '\\n';\n  t += '<b>ID</b> <code>' + esc(r.brief_id || '') + '</code>\\n';\n  t += '<b>Topik</b> ' + esc(clean(r.topic)) + '\\n';\n  t += '<b>Format</b> ' + esc(r.format || '') + ' | <b>Platform</b> ' + esc(r.platforms || '') + '\\n';\n  if (b.pillar) t += '<b>Pillar</b> ' + esc(b.pillar) + '\\n';\n  if (b.source_flow) t += '<b>Source</b> ' + esc(clean(b.source_flow)) + '\\n';\n  if (b.objective) t += '<b>Objective</b> ' + esc(clean(b.objective)) + '\\n';\n  if (b.audience_pain) t += '<b>Audience pain</b> ' + esc(clean(b.audience_pain)) + '\\n';\n  if (b.angle) t += '<b>Angle</b> ' + esc(clean(b.angle)) + '\\n';\n  if (b.hook) t += '<b>Hook</b> ' + esc(clean(b.hook)) + '\\n';\n  if (kp.length) t += '<b>Poin</b>\\n' + kp.map(function(x){ return '- ' + esc(clean(x)); }).join('\\n') + '\\n';\n  const pp = Array.isArray(b.product_proof) ? b.product_proof : [];\n  if (pp.length) t += '<b>Proof</b>\\n' + pp.map(function(x){ return '- ' + esc(clean(x)); }).join('\\n') + '\\n';\n  if (b.cta) t += '<b>CTA</b> ' + esc(clean(b.cta)) + '\\n';\n  if (b.visual_direction) t += '<b>Visual</b> ' + esc(clean(b.visual_direction)) + '\\n';\n  if (b.visual_mode) t += '<b>Visual mode</b> ' + esc(clean(b.visual_mode)) + '\\n';\n  const fmt = String(b.format || r.format || 'single').toLowerCase();\n  if (fmt === 'carousel') { t += '<b>Slide</b> ' + esc(Number(b.slide_count) || 5) + '\\n'; }\n  else if (fmt === 'thread') { t += '<b>Thread</b> ' + esc(Number(b.thread_count) || 4) + '\\n'; }\n  else if (fmt === 'single') { t += '<b>Slide</b> 1\\n'; }\n  else { t += '<b>Slide</b> ' + esc(b.slide_count || '-') + ' | <b>Thread</b> ' + esc(b.thread_count || '-') + '\\n'; }\n  if (dos.length) t += '<b>Do</b>\\n' + dos.map(function(x){ return '- ' + esc(clean(x)); }).join('\\n') + '\\n';\n  if (donts.length) t += '<b>Dont</b>\\n' + donts.map(function(x){ return '- ' + esc(clean(x)); }).join('\\n') + '\\n';\n  if (t0.isRegen) t += '<b>Diubah</b> ' + esc(changed.length ? changed.join(', ') : 'tidak ada') + '\\n';\n  t += '\\n<b>Aksi</b>\\n';\n  t += '<code>/acc ' + esc(r.brief_id || '') + '</code>\\n';\n  t += '<code>/acc brief all</code>\\n';\n  t += '<code>/regen ' + esc(r.brief_id || '') + ' &lt;instruksi&gt;</code>\\n';\n  t += 'Semua perintah: /help';\n  return { json: { chatId: chatId, text: t } };\n});"
+      }
+    },
+    {
+      "id": "n_send",
+      "name": "Send Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3040,
+        0
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "Z0cUAyunIqDTMyIS",
+          "name": "Telegram account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "n_execcontent",
+      "name": "Maybe Exec Content",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2820,
+        200
+      ],
+      "parameters": {
+        "jsCode": "const t0 = $('Pick Targets').first().json || {};\nif (!t0.isRegen) { return []; }\nlet rows = [];\ntry { rows = $('Clean Briefs').all().map(function(i){ return i.json; }); } catch (e) { rows = []; }\nconst ids = rows.map(function(r){ return r.brief_id; });\nif (!ids.length) { return []; }\nreturn [{ json: { brief_id: ids[0], chatId: t0.chatId || '' } }];"
+      }
+    },
+    {
+      "id": "n_exec",
+      "name": "Exec Content",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3040,
+        200
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "NRfIUJBFVcXy5a98",
+          "cachedResultName": "04 - Content Generator",
+          "cachedResultUrl": "/workflow/NRfIUJBFVcXy5a98"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Execute Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Start": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Read Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Sheets": {
+      "main": [
+        [
+          {
+            "node": "Read Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Config": {
+      "main": [
+        [
+          {
+            "node": "Read Ideas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Ideas": {
+      "main": [
+        [
+          {
+            "node": "Read Briefs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Briefs": {
+      "main": [
+        [
+          {
+            "node": "Read Guidelines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Guidelines": {
+      "main": [
+        [
+          {
+            "node": "Read Insights",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Insights": {
+      "main": [
+        [
+          {
+            "node": "Pick Targets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick Targets": {
+      "main": [
+        [
+          {
+            "node": "Is Regen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Regen": {
+      "main": [
+        [
+          {
+            "node": "Patch Editor",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Brief LLM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Patch Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Patch Editor",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Patch Editor": {
+      "main": [
+        [
+          {
+            "node": "Apply Brief Patch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Brief Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Brief LLM",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Brief LLM": {
+      "main": [
+        [
+          {
+            "node": "Parse Brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply Brief Patch": {
+      "main": [
+        [
+          {
+            "node": "Clean Briefs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Brief": {
+      "main": [
+        [
+          {
+            "node": "Clean Briefs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean Briefs": {
+      "main": [
+        [
+          {
+            "node": "Upsert Briefs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Briefs": {
+      "main": [
+        [
+          {
+            "node": "Build Telegram",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Maybe Exec Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Telegram": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Maybe Exec Content": {
+      "main": [
+        [
+          {
+            "node": "Exec Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jakarta"
+  },
+  "active": false
+}

@@ -2,26 +2,6 @@
   "name": "01 - Weekly Idea Generator",
   "nodes": [
     {
-      "id": "n_sched",
-      "name": "Schedule Weekly",
-      "type": "n8n-nodes-base.scheduleTrigger",
-      "typeVersion": 1.2,
-      "position": [
-        -40,
-        0
-      ],
-      "parameters": {
-        "rule": {
-          "interval": [
-            {
-              "field": "cronExpression",
-              "expression": "0 17 * * 0"
-            }
-          ]
-        }
-      }
-    },
-    {
       "id": "n_manual",
       "name": "Manual Start",
       "type": "n8n-nodes-base.manualTrigger",
@@ -31,6 +11,19 @@
         200
       ],
       "parameters": {}
+    },
+    {
+      "id": "n_ewt",
+      "name": "Execute Workflow Trigger",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -40,
+        400
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
     },
     {
       "id": "n_set",
@@ -66,7 +59,7 @@
       ],
       "parameters": {
         "method": "GET",
-        "url": "=https://sheets.googleapis.com/v4/spreadsheets/{{ $json.spreadsheetId }}/values:batchGet?ranges=Config!A%3AZ&ranges=Guidelines!A%3AZ&ranges=Insights!A%3AZ&ranges=Analytics!A%3AZ",
+        "url": "=https://sheets.googleapis.com/v4/spreadsheets/{{ $json.spreadsheetId }}/values:batchGet?ranges=Config!A%3AZ&ranges=Guidelines!A%3AZ&ranges=Insights!A%3AZ&ranges=Analytics!A%3AZ&ranges=Ideas!A%3AZ",
         "options": {
           "response": {
             "response": {
@@ -138,8 +131,8 @@
       }
     },
     {
-      "id": "n_ctx",
-      "name": "Build Context",
+      "id": "n_ideas",
+      "name": "Read Ideas",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
@@ -147,7 +140,107 @@
         0
       ],
       "parameters": {
-        "jsCode": "const cfg = {};\n$('Read Config').all().forEach(function(i){ if (i.json.key) cfg[String(i.json.key).trim()] = i.json.value; });\nconst guides = $('Read Guidelines').all().map(function(i){ return i.json; });\nconst insights = $('Read Insights').all().map(function(i){ return i.json; }).slice(-6);\nconst analytics = $('Read Analytics').all().map(function(i){ return i.json; }).slice(-30);\nconst latest = {};\nguides.forEach(function(g){ var p = g.platform; var v = Number(g.version) || 1; if (!latest[p] || v > latest[p].version) latest[p] = { platform: p, version: v, hook_rules: g.hook_rules, structure: g.structure, caption_style: g.caption_style, hashtag_rules: g.hashtag_rules, cta_rules: g.cta_rules, visual_rules: g.visual_rules, max_chars: g.max_chars }; });\nconst prompt = [\n  'Kamu adalah content strategist media sosial berbahasa Indonesia.',\n  'Buat TEPAT 7 ide konten untuk Senin sampai Minggu minggu depan.',\n  'Balas HANYA JSON array valid, tanpa penjelasan, tanpa markdown.',\n  'Tulis semua teks sebagai teks polos: tanpa emoji, tanpa *, _, backtick, ~, atau heading #. Hashtag (#tag) boleh. Bahasa natural, hindari tanda seru berlebihan.',\n  'Format tiap item: {\"day\":\"Senin\",\"topic\":\"...\",\"angle\":\"...\",\"format_hint\":\"single|carousel|thread\",\"platforms\":[\"instagram\",\"threads\"],\"hook\":\"...\",\"rationale\":\"...\"}',\n  '',\n  'BRAND: ' + JSON.stringify({ brand_name: cfg.brand_name, niche: cfg.niche, audience: cfg.audience, tone: cfg.tone, offer: cfg.offer, cta_link: cfg.cta_link }),\n  'GUIDELINES AKTIF: ' + JSON.stringify(latest),\n  'INSIGHTS TERAKHIR: ' + JSON.stringify(insights),\n  'PERFORMA KONTEN TERAKHIR: ' + JSON.stringify(analytics),\n  '',\n  'Aturan: topik berbeda tiap hari, campur edukasi/relatable/promosi halus, hook spesifik, dan hindari mengulang topik yang sudah ada di insights.'\n].join('\\n');\nreturn [{ json: { cfg: cfg, prompt: prompt } }];"
+        "jsCode": "const api = $('Read Sheets').first().json;\nconst vr = (api.valueRanges || []).find(function(v){ return String(v.range || '').indexOf('Ideas!') === 0; });\nconst values = (vr && vr.values) || [];\nif (values.length < 2) { return [{ json: {} }]; }\nconst headers = values[0];\nreturn values.slice(1).map(function(r){ const o = {}; headers.forEach(function(h, i){ o[h] = r[i] !== undefined ? r[i] : ''; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_ctx",
+      "name": "Build Context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1500,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const cfg = {};\n$('Read Config').all().forEach(function(i){ if (i.json.key) cfg[String(i.json.key).trim()] = i.json.value; });\nconst guides = $('Read Guidelines').all().map(function(i){ return i.json; });\nconst insights = $('Read Insights').all().map(function(i){ return i.json; }).slice(-6);\nconst analytics = $('Read Analytics').all().map(function(i){ return i.json; }).slice(-30);\nconst ideas = $('Read Ideas').all().map(function(i){ return i.json; });\nconst latest = {};\nguides.forEach(function(g){ var p = g.platform; var v = Number(g.version) || 1; if (!latest[p] || v > latest[p].version) latest[p] = { platform: p, version: v, hook_rules: g.hook_rules, structure: g.structure, caption_style: g.caption_style, hashtag_rules: g.hashtag_rules, cta_rules: g.cta_rules, visual_rules: g.visual_rules, max_chars: g.max_chars }; });\nlet trig = {};\ntry { trig = $('Execute Workflow Trigger').first().json || {}; } catch (e) { trig = {}; }\nconst poolSize = Math.max(1, Number(cfg.idea_pool_size) || 10);\nconst isRegen = !!trig.idea_id;\nconst ex = isRegen ? (ideas.find(function(i){ return String(i.idea_id) === String(trig.idea_id); }) || null) : null;\nif (isRegen && !ex) { return []; }\nfunction arr(v){ try { const o = JSON.parse(v || '[]'); return Array.isArray(o) ? o : []; } catch (e) { return []; } }\nconst pillars = arr(cfg.content_pillars);\nconst pains = arr(cfg.audience_pain_points);\nconst keywords = String(cfg.niche_keywords || '').split(',').map(function(x){ return x.trim(); }).filter(Boolean);\nconst prevTopics = ideas.map(function(i){ return i.topic; }).filter(Boolean).slice(-40);\nconst ideaModel = String(cfg.idea_model || 'deepseek-v4.1-flash').split('/').pop();\nconst brand = JSON.stringify({ brand_name: cfg.brand_name, niche: cfg.niche, audience: cfg.audience, tone: cfg.tone, offer: cfg.offer, cta_link: cfg.cta_link });\nconst productKnowledge = String(cfg.product_knowledge || '').trim() || \"MAJOLIO adalah satu sistem bisnis terhubung untuk bisnis jasa berbasis proyek.\\nAlur: Sales -> Projects -> Finance -> Books -> Reports.\\nJanji inti: deal menang jadi proyek, milestone proyek jadi invoice, pembayaran jadi jurnal, laporan membaca ledger yang sama. Tidak ada input ulang antar modul.\\n\\nKEMAMPUAN TERDOKUMENTASI (jangan mengarang di luar ini):\\n- Sales: pipeline lead -> follow_up -> quotation -> negotiation -> won/lost; client, contact, activity.\\n- Deal menang bisa otomatis membuat proyek terhubung klien dengan Phase 1.\\n- Quotation: line items, pajak, diskon, payment terms, e-signature, link publik tanpa login, quote lain auto-decline saat satu diterima.\\n- Project: phase, task, milestone, dependency, komentar, attachment, budget vs actual, timeline publik tanpa login.\\n- Invoice: dari milestone atau quotation accepted, PPN, PPh withholding, partial payment, reversal, link publik dan PDF.\\n- Expense: direct atau indirect, vendor, kategori, pajak, attachment, link ke budget item; vendor aging.\\n- Other income, cash account, transfer, dan cash flow forecast.\\n- Accounting: chart of accounts, jurnal otomatis dari invoice/payment/expense/other income/asset/manual entry, manual entry draft/publish/reverse, aset dan depresiasi, period lock, audit log.\\n- Profitabilitas per proyek dari ledger; overhead allocation; 11 laporan (P&L, balance sheet, cash flow statement, GL, cash flow forecast, profitability breakdown, profitability projection, WIP unbilled, invoice aging, tax summary, vendor aging); share publik dan PDF.\\n- Tim: multi-organisasi, 5 role template (Owner, Manager, Member, Sales, Finance), permission per fitur dengan visibility own/team/all, privilege ceiling, invite, onboarding, audit.\\n- UI modern, dark mode, state loading/empty/error, bilingual EN/ID; paket Starter/Growth/Pro dengan trial 14 hari Pro.\\n\\n7 PILLAR PESAN:\\n1. Satu sistem terhubung, nol input ulang.\\n2. Uang dibangun di dalamnya, bukan task board dengan billing tempelan.\\n3. Akuntansi terjadi otomatis sebagai efek dari kerja nyata.\\n4. Profit dan kas terlihat saat masih bisa bertindak, bersumber dari ledger.\\n5. Pengalaman klien lebih baik tanpa kerja ekstra lewat link publik.\\n6. Kontrol tanpa friksi lewat role, permission, visibility, dan audit.\\n7. Cocok dengan cara bisnis proyek benar-benar berjalan: deal, phase, milestone, budget, termin.\";\nconst fieldProblemMap = String(cfg.field_problem_map || '').trim() || \"1. bagian 2.5 Deal won to project | Nama klien, nilai deal, dan tenggat diketik ulang ke spreadsheet proyek; tiap tim punya versi data sendiri | Deal won otomatis membuat proyek yang terhubung ke klien dan Phase 1 | Pillar 1\\n2. bagian 2.4 Quotation lifecycle | Revisi dan approval bolak-balik via chat/email; saat satu quote diterima, quote lain masih aktif | Link publik dan e-sign tanpa login; quote lain auto-decline; deal sync ke won | Pillar 1, 5\\n3. bagian 2.8 Invoices and payments | Pembayaran parsial dan PPh dicatat manual; aging piutang ditebak | Partial payment, PPh withholding, dan aging otomatis dari data yang sama | Pillar 2, 4\\n4. bagian 2.7 Expenses and vendors | Biaya proyek tercecer; budget versus actual tidak kelihatan sampai akhir | Expense langsung ke budget item; vendor aging; budget versus actual per proyek | Pillar 2, 4\\n5. bagian 2.10 Journal and period lock | Transaksi diketik ulang ke jurnal; tutup buku panik dan rawan salah | Jurnal otomatis dari invoice, payment, expense; period lock; audit log | Pillar 3\\n6. bagian 2.11 Profitability | Profit proyek baru diketahui setelah laporan akuntan keluar | Profit per proyek dari ledger per cutoff | Pillar 4\\n7. bagian 2.9 Other income and cash flow | Arus kas hanya perasaan; tidak ada perkiraan | Kas aktual plus perkiraan dari invoice, expense, dan income | Pillar 4\\n8. bagian 2.12 Reports and sharing | Laporan disusun manual; klien terus minta update | 11 laporan siap; share link publik dan PDF | Pillar 5\\n9. bagian 2.6 Project delivery and budget | Budget dibuat tapi tidak dipakai; overspend ketahuan telat | Budget open dengan item; expense terhubung; budget versus actual | Pillar 2, 4\\n10. bagian 2.2 Members and roles | Akses longgar; data sensitif terlihat semua orang | Role template, permission per fitur, visibility own/team/all, audit | Pillar 6\\n11. bagian 2.14 Notifications | Follow-up, milestone, dan invoice jatuh tempo terlewat | Daily checks in-app untuk follow-up, milestone, invoice overdue, task due | Pillar 7\\n12. bagian 2.13 Approvals and signatures | Tanda tangan dokumen lewat scan/chat; status tidak jelas | Signature request pending/approved/rejected dengan notifikasi | Pillar 5\\n13. bagian 2.10 Assets | Depresiasi aset terlewat atau dihitung manual | Aset dan depresiasi bulanan otomatis; revaluasi/disposal tercatat | Pillar 3\\n14. bagian 2.1 Onboarding and multi-org | Tim baru dan organisasi kedua membuat akses kacau | Org picker, invite dengan role template, onboarding | Pillar 6, 7\";\nconst groundingRules = String(cfg.grounding_rules || '').trim() || \"ATURAN GROUNDING IDE DAN BRIEF:\\n- Setiap ide atau brief WAJIB berangkat dari SATU baris FIELD PROBLEM MAP dan menyebut alur/bagian -nya.\\n- audience_pain WAJIB menyebut momen operasional spesifik: siapa mengerjakan apa, apa yang diketik ulang, ditebak, atau terlewat. Bukan keluhan umum.\\n- product_proof HANYA dari KEMAMPUAN TERDOKUMENTASI. Dilarang mengarang fitur, angka, studi kasus, atau testimoni.\\n- Satu ide sama dengan satu masalah dan satu pillar utama. Dilarang ide generik tanpa alur atau fitur MAJOLIO yang konkret.\\n- Bahasa Indonesia, edukatif dan consultative, tanpa hype, tanpa em-dash, tanpa emoji.\";\nlet basePrompt;\nif (isRegen) {\n  basePrompt = [\n    'Kamu content strategist media sosial berbahasa Indonesia.',\n    'Buat ULANG 1 ide konten berikut agar lebih menarik, topik boleh disegarkan.',\n    'Balas HANYA JSON object valid, tanpa penjelasan, tanpa markdown.',\n    'Teks polos: tanpa emoji, tanpa *, _, backtick, ~, heading #. Boleh hashtag.',\n    'Format: {\"topic\":\"...\",\"angle\":\"...\",\"format_hint\":\"single|carousel|thread\",\"platforms\":[\"instagram\" atau \"threads\"],\"hook\":\"...\",\"rationale\":\"...\"}',\n    'IDE SAAT INI: ' + JSON.stringify({ topic: ex.topic, angle: ex.angle, format_hint: ex.format_hint, platforms: ex.platforms, hook: ex.hook, rationale: ex.rationale }),\n    'BRAND: ' + brand,\n    'PRODUCT KNOWLEDGE (SUMBER KEBENARAN, jangan mengarang di luar ini):',\n    productKnowledge,\n    'FIELD PROBLEM MAP (ide wajib terikat pada SATU baris):',\n    fieldProblemMap,\n    'ATURAN GROUNDING:',\n    groundingRules,\n    'PILAR KONTEN: ' + JSON.stringify(pillars),\n    'PAIN POINTS: ' + JSON.stringify(pains),\n    'KATA KUNCI WAJIB: ' + keywords.join(', '),\n    'Pastikan ide tetap relevan dengan niche & audiens di atas.',\n    'Sebutkan alur/bagian dan pillar di angle atau rationale. Dilarang ide generik tanpa alur atau fitur MAJOLIO konkret.',\n    'GUIDELINES AKTIF: ' + JSON.stringify(latest),\n    'INSIGHTS TERAKHIR: ' + JSON.stringify(insights)\n  ].join('\\n');\n} else {\n  basePrompt = [\n    'Kamu adalah content strategist senior media sosial berbahasa Indonesia.',\n    'Buat TEPAT ' + poolSize + ' ide konten untuk niche berikut. JANGAN mengaitkan ide dengan hari tertentu.',\n    'NICHE: ' + String(cfg.niche || ''),\n    'AUDIENS: ' + String(cfg.audience || ''),\n    'OFFER: ' + String(cfg.offer || ''),\n    'PILAR KONTEN (variasikan, jangan dua ide di pilar sama): ' + JSON.stringify(pillars),\n    'PAIN POINTS AUDIENS: ' + JSON.stringify(pains),\n    'KATA KUNCI WAJIB (minimal 1 muncul di topic/angle): ' + keywords.join(', '),\n    'PRODUCT KNOWLEDGE (SUMBER KEBENARAN, jangan mengarang di luar ini):',\n    productKnowledge,\n    'FIELD PROBLEM MAP (pilih SATU baris masalah per ide):',\n    fieldProblemMap,\n    'ATURAN GROUNDING:',\n    groundingRules,\n    'ATURAN KERAS:',\n    '- Setiap ide WAJIB memilih SATU baris FIELD PROBLEM MAP. Tulis alur/bagian dan pillar di angle atau rationale.',\n    '- DILARANG ide yang tidak menyebut alur atau fitur MAJOLIO konkret. Ide generik wajib diganti.',\n    '- Jangan mengarang fitur di luar PRODUCT KNOWLEDGE.',\n    '- Semua ide WAJIB relevan dengan niche & audiens di atas. DILARANG ide umum, lifestyle, motivasi, atau di luar niche.',\n    '- Setiap ide HARUS skenario/angle KONKRET (contoh: \"3 tanda budget proyek bocor di agency\"), bukan topik luas.',\n    '- Hook spesifik, mengandung pain/angka/pertanyaan tajam.',\n    '- rationale menjelaskan kaitan ke offer.',\n    '- DILARANG mengulang topik lama: ' + JSON.stringify(prevTopics),\n    'FORMAT: minimal 2 carousel, 2 thread, sisanya single.',\n    'ATURAN PLATFORM: format thread WAJIB platforms [\"threads\"]; single/carousel WAJIB platforms [\"instagram\"]. Tidak boleh digabung.',\n    'CONTOH IDE KUAT: {\"topic\":\"3 tanda budget proyek agency bocor tanpa disadari\",\"angle\":\"Tanda dari timesheet dan invoice yang tidak konsisten\",\"format_hint\":\"carousel\",\"platforms\":[\"instagram\"],\"hook\":\"Budget proyek bocor bukan karena harga, tapi karena 3 hal ini\",\"rationale\":\"Mengaitkan ke offer satu alur meeting-task-budget\"}',\n    'CONTOH IDE LEMAH (JANGAN): {\"topic\":\"Pentingnya kerja sama tim\",\"angle\":\"Motivasi umum\",\"format_hint\":\"single\",\"platforms\":[\"instagram\"],\"hook\":\"Kerja sama itu penting\",\"rationale\":\"Umum\"}',\n    'Balas HANYA JSON array valid, tanpa penjelasan, tanpa markdown.',\n    'Tulis teks polos: tanpa emoji, tanpa *, _, backtick, ~, heading #. Hashtag boleh.',\n    'Format tiap item: {\"topic\":\"...\",\"angle\":\"...\",\"format_hint\":\"single|carousel|thread\",\"platforms\":[\"instagram\" atau \"threads\"],\"hook\":\"...\",\"rationale\":\"...\"}',\n    '',\n    'BRAND: ' + brand,\n    'GUIDELINES AKTIF: ' + JSON.stringify(latest),\n    'INSIGHTS TERAKHIR: ' + JSON.stringify(insights),\n    'PERFORMA KONTEN TERAKHIR: ' + JSON.stringify(analytics)\n  ].join('\\n');\n}\nconst instruction = String(trig.instruction || '');\nconst current = isRegen ? { topic: ex.topic, angle: ex.angle, format_hint: ex.format_hint, platforms: ex.platforms, hook: ex.hook, rationale: ex.rationale } : {};\nconst patchPrompt = [\n  'Kamu editor data ide konten JSON. JANGAN menulis ulang seluruh data.',\n  'DATA SAAT INI:',\n  JSON.stringify(current),\n  '',\n  'INSTRUKSI ADMIN:',\n  (instruction || '(tidak ada)'),\n  '',\n  'Aturan:',\n  '- Ubah HANYA bagian yang diminta instruksi. Field lain WAJIB tetap sama.',\n  '- Balas HANYA JSON object patch berisi field yang berubah. Key harus sama dengan DATA.',\n  '- Field yang boleh: topic, angle, format_hint, platforms, hook, rationale.',\n  '- Jika instruksi menyebut HOOK, ubah field \"hook\".',\n  '- Tanpa penjelasan, tanpa markdown. Jika tidak ada perubahan, balas {}.'\n].join('\\n');\nreturn [{ json: { cfg: cfg, basePrompt: basePrompt, patchPrompt: patchPrompt, isRegen: isRegen, idea: ex, instruction: instruction, poolSize: poolSize, ideaModel: ideaModel, chatId: String(trig.chatId || cfg.telegram_chat_id || '') } }];"
+      }
+    },
+    {
+      "id": "n_ifregen",
+      "name": "Is Regen",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1720,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cn_ifregen",
+              "leftValue": "={{ $json.isRegen }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n_patch",
+      "name": "Patch Editor",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        1940,
+        -160
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.patchPrompt }}",
+        "batching": {}
+      }
+    },
+    {
+      "id": "n_mp",
+      "name": "Patch Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1940,
+        60
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "deepseek-v4.1-flash"
+        },
+        "responsesApiEnabled": false,
+        "options": {}
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "qwjeWwDQxmFLXcLQ",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "id": "n_apply",
+      "name": "Apply Idea Patch",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        -160
+      ],
+      "parameters": {
+        "jsCode": "function parseJson(text){ let s = String(text||'').trim().replace(/^```(?:json)?/i,'').replace(/```$/,'').trim(); try { return JSON.parse(s); } catch(e) {} const m = s.match(/\\{[\\s\\S]*\\}/); if (m) { try { return JSON.parse(m[0]); } catch(e) {} } return null; }\nconst ctx = $('Build Context').first().json || {};\nconst ex = ctx.idea || {};\nconst patch = parseJson($json.text) || {};\nfunction clean(s){ return String(s == null ? '' : s).replace(/[^\\x20-\\x7E\\n]/g, ' ').split(String.fromCharCode(96)).join('').replace(/[*~]/g, '').replace(/(^|\\n)#{1,6}\\s+/g, '$1').replace(/[ ]+\\n/g, '\\n').replace(/ {2,}/g, ' ').trim(); }\nfunction esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }\nfunction cut(s, n){ s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1).trim() + '...' : s; }\nconst allowed = ['topic','angle','format_hint','platforms','hook','rationale'];\nconst row = { topic: ex.topic, angle: ex.angle, format_hint: ex.format_hint, platforms: ex.platforms, hook: ex.hook, rationale: ex.rationale };\nconst changed = [];\nallowed.forEach(function(k){ if (patch[k] === undefined) return; let v = patch[k]; if (k === 'platforms' && Array.isArray(v)) v = v.join(','); if (String(row[k] == null ? '' : row[k]) !== String(v == null ? '' : v)) { row[k] = v; changed.push(k); } });\nconst fmt = String(row.format_hint || ex.format_hint || 'single').toLowerCase();\nconst plats = fmt === 'thread' ? 'threads' : 'instagram';\nif (String(row.platforms || '') !== plats) { row.platforms = plats; if (changed.indexOf('platforms') < 0) changed.push('platforms'); }\nconst ts = new Date().toISOString();\nreturn [{ json: { idea_id: ex.idea_id, week: ex.week, day: '', topic: clean(row.topic), angle: clean(row.angle), format_hint: fmt, platforms: plats, hook: clean(row.hook), rationale: clean(row.rationale), status: ex.status || 'pending', prev_status: ex.prev_status || '', admin_note: ex.admin_note || '', deleted_at: '', delete_reason: '', restored_at: '', approved_at: ex.approved_at || '', created_at: ex.created_at || ts, updated_at: ts, _changed: changed } }];"
       }
     },
     {
@@ -156,32 +249,37 @@
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.7,
       "position": [
-        1500,
-        0
+        1940,
+        180
       ],
       "parameters": {
         "promptType": "define",
-        "text": "={{ $json.prompt }}",
+        "text": "={{ $json.basePrompt }}",
         "batching": {}
       }
     },
     {
       "id": "n_model",
-      "name": "OpenRouter Model",
-      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
-      "typeVersion": 1,
+      "name": "Idea Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
       "position": [
-        1500,
-        220
+        1940,
+        400
       ],
       "parameters": {
-        "model": "openai/gpt-4o-mini",
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $(\"Build Context\").first().json.ideaModel }}"
+        },
+        "responsesApiEnabled": false,
         "options": {}
       },
       "credentials": {
-        "openRouterApi": {
-          "id": "LAz7a5RJM1fFRn18",
-          "name": "OpenRouter account"
+        "openAiApi": {
+          "id": "qwjeWwDQxmFLXcLQ",
+          "name": "OpenAI account"
         }
       }
     },
@@ -191,11 +289,24 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1720,
+        2160,
+        180
+      ],
+      "parameters": {
+        "jsCode": "function extract(text){ const raw = String(text||''); const am = raw.match(/\\[[\\s\\S]*\\]/); if (am) { try { return JSON.parse(am[0]); } catch (e) {} } const om = raw.match(/\\{[\\s\\S]*\\}/); if (om) { try { const o = JSON.parse(om[0]); return o.ideas || o.data || o; } catch (e) {} } return null; }\nconst ctx = $('Build Context').first().json;\nconst ts = new Date().toISOString();\nfunction clean(s){ return String(s == null ? '' : s).replace(/[^\\x20-\\x7E\\n]/g, ' ').split(String.fromCharCode(96)).join('').replace(/[*~]/g, '').replace(/(^|\\n)#{1,6}\\s+/g, '$1').replace(/[ ]+\\n/g, '\\n').replace(/ {2,}/g, ' ').trim(); }\nfunction esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }\nfunction cut(s, n){ s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1).trim() + '...' : s; }\nfunction isoWeek(d) { const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())); const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const ys = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); const w = Math.ceil(((t - ys) / 86400000 + 1) / 7); return t.getUTCFullYear() + '-W' + String(w).padStart(2, '0'); }\nfunction wib(){ return new Date(Date.now() + 7 * 3600 * 1000); }\nfunction stamp(){ return wib().toISOString().replace(/[-:TZ.]/g, '').slice(0, 14); }\nconst data = extract($json.text);\nif (!data || (Array.isArray(data) && !data.length)) { throw new Error('Idea LLM tidak mengembalikan JSON valid. Output: ' + String($json.text||'').slice(0, 300)); }\nconst arr = Array.isArray(data) ? data : [data];\nconst week = isoWeek(wib());\nconst poolSize = Math.max(1, Number(ctx.poolSize) || 10);\nconst st = stamp();\nreturn arr.slice(0, poolSize).map(function(x, i) {\n  const fmt = String(x.format_hint || x.format || 'single').toLowerCase();\n  const plats = fmt === 'thread' ? 'threads' : 'instagram';\n  return { json: { idea_id: 'IDEA-' + st + '-' + String(i + 1).padStart(2, '0'), week: week, day: '', topic: clean(x.topic), angle: clean(x.angle), format_hint: fmt, platforms: plats, hook: clean(x.hook), rationale: clean(x.rationale || x.why), status: 'pending', prev_status: '', admin_note: '', deleted_at: '', delete_reason: '', restored_at: '', approved_at: '', created_at: ts, updated_at: ts } };\n});"
+      }
+    },
+    {
+      "id": "n_clean",
+      "name": "Clean Ideas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2380,
         0
       ],
       "parameters": {
-        "jsCode": "const raw = String($json.text || '');\nlet arr = null;\nconst am = raw.match(/\\[[\\s\\S]*\\]/);\nif (am) { try { arr = JSON.parse(am[0]); } catch (e) {} }\nif (!arr) { const om = raw.match(/\\{[\\s\\S]*\\}/); if (om) { try { const o = JSON.parse(om[0]); arr = o.ideas || o.data || [o]; } catch (e) {} } }\nif (!Array.isArray(arr) || !arr.length) { throw new Error('AI tidak mengembalikan JSON ide yang valid. Output: ' + raw.slice(0, 400)); }\nconst cfg = $('Build Context').first().json.cfg;\nfunction wib() { return new Date(Date.now() + 7 * 3600 * 1000); }\nfunction isoWeek(d) { const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())); const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const ys = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); const w = Math.ceil(((t - ys) / 86400000 + 1) / 7); return t.getUTCFullYear() + '-W' + String(w).padStart(2, '0'); }\nconst week = isoWeek(wib());\nconst days = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];\nconst ts = new Date().toISOString();\nfunction clean(s){ return String(s == null ? '' : s).replace(/[\\p{Extended_Pictographic}\\u200d\\uFE0F]/gu, '').split(String.fromCharCode(96)).join('').replace(/[*~]/g, '').replace(/(^|\\n)#{1,6}\\s+/g, '$1').replace(/[ \\t]+\\n/g, '\\n').replace(/[ \\t]{2,}/g, ' ').trim(); }\nreturn arr.slice(0, 7).map(function(x, i) {\n  const plats = Array.isArray(x.platforms) ? x.platforms.join(',') : (x.platforms || 'instagram,threads');\n  return { json: { idea_id: 'IDEA-' + week + '-' + String(i + 1).padStart(2, '0'), week: week, day: x.day || days[i], topic: clean(x.topic), angle: clean(x.angle), format_hint: x.format_hint || x.format || 'single', platforms: plats, hook: clean(x.hook), rationale: clean(x.rationale || x.why), status: 'pending', prev_status: '', admin_note: '', deleted_at: '', delete_reason: '', restored_at: '', created_at: ts, updated_at: ts } };\n});"
+        "jsCode": "const allowed = ['idea_id','week','day','topic','angle','format_hint','platforms','hook','rationale','status','prev_status','admin_note','deleted_at','delete_reason','restored_at','approved_at','created_at','updated_at'];\nreturn $input.all().map(function(i){ const o = {}; allowed.forEach(function(k){ if (i.json[k] !== undefined) o[k] = i.json[k]; }); return { json: o }; });"
       }
     },
     {
@@ -204,7 +315,7 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        1940,
+        2600,
         0
       ],
       "parameters": {
@@ -242,11 +353,11 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2160,
+        2820,
         0
       ],
       "parameters": {
-        "jsCode": "const rows = $('Parse Ideas').all().map(function(i){ return i.json; });\nconst cfg = $('Build Context').first().json.cfg;\nconst id = $('Settings').first().json.spreadsheetId;\nconst sheetUrl = 'https://docs.google.com/spreadsheets/d/' + id + '/edit';\nfunction clean(s){ return String(s == null ? '' : s).replace(/[\\p{Extended_Pictographic}\\u200d\\uFE0F]/gu, '').split(String.fromCharCode(96)).join('').replace(/[*~]/g, '').replace(/(^|\\n)#{1,6}\\s+/g, '$1').replace(/[ \\t]+\\n/g, '\\n').replace(/[ \\t]{2,}/g, ' ').trim(); }\nlet t = '7 IDE MINGGU ' + rows[0].week + '\\n\\n';\nrows.forEach(function(r, i) { t += (i + 1) + '. ' + clean(r.topic) + ' (' + r.day + ')\\n   ' + clean(r.angle) + ' | ' + r.format_hint + '\\n'; });\nt += '\\nEdit di Sheet: ' + sheetUrl;\nt += '\\n\\nPerintah:\\n/idea_acc - ACC semua\\n/idea_acc 1,3 - ACC pilihan\\n/idea_edit 3 topic=...; angle=...\\n/idea_del 2\\n/ideas - lihat ulang';\nreturn [{ json: { chatId: cfg.telegram_chat_id || '', text: String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') } }];"
+        "jsCode": "const ctx = $('Build Context').first().json;\nconst cfg = ctx.cfg || {};\nfunction clean(s){ return String(s == null ? '' : s).replace(/[^\\x20-\\x7E\\n]/g, ' ').split(String.fromCharCode(96)).join('').replace(/[*~]/g, '').replace(/(^|\\n)#{1,6}\\s+/g, '$1').replace(/[ ]+\\n/g, '\\n').replace(/ {2,}/g, ' ').trim(); }\nfunction esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }\nfunction cut(s, n){ s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1).trim() + '...' : s; }\nlet rows = [];\nif (ctx.isRegen) { try { rows = $('Apply Idea Patch').all().map(function(i){ return i.json; }); } catch (e) { rows = []; } }\nelse { try { rows = $('Parse Ideas').all().map(function(i){ return i.json; }); } catch (e) { rows = []; } }\nconst chatId = String(ctx.chatId || cfg.telegram_chat_id || '');\nif (ctx.isRegen) {\n  const r = rows[0] || {};\n  const changed = Array.isArray(r._changed) ? r._changed : [];\n  let t = '<b>IDE DIEDIT</b>\\n';\n  t += '<b>ID</b> <code>' + esc(r.idea_id || '') + '</code>\\n';\n  t += '<b>Topik</b> ' + esc(clean(r.topic)) + '\\n';\n  t += '<b>Angle</b> ' + esc(clean(r.angle)) + '\\n';\n  t += '<b>Format</b> ' + esc(r.format_hint || '') + '\\n';\n  if (r.hook) t += '<b>Hook</b> ' + esc(clean(r.hook)) + '\\n';\n  t += '<b>Diubah</b> ' + esc(changed.length ? changed.join(', ') : 'tidak ada') + '\\n';\n  t += '\\nIde ini masuk pool. Pilih lewat daftar harian.\\n';\n  t += '\\n<b>Perintah</b>\\n<code>/ideas</code>\\n<code>/1 2</code>\\nSemua perintah: /help';\n  return [{ json: { chatId: chatId, text: t } }];\n}\nlet t = '<b>IDE BARU</b>\\n';\nrows.forEach(function(r, i) { t += '<b>' + (i + 1) + '.</b> ' + esc(clean(r.topic)) + '\\n   ' + esc(clean(r.angle)) + ' | ' + esc(r.format_hint || '') + '\\n'; });\nt += '\\n<b>Pilih 2 ide</b> <code>/1 2</code>\\n';\nt += '<b>Ganti semua</b> <code>/idebaru</code>\\n';\nt += '<b>Regen 1 ide</b> <code>/regen &lt;IDEA-id&gt; &lt;instruksi&gt;</code>\\n';\nt += '\\nSemua perintah: /help';\nreturn [{ json: { chatId: chatId, text: t } }];"
       }
     },
     {
@@ -255,7 +366,7 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        2380,
+        3040,
         0
       ],
       "parameters": {
@@ -273,10 +384,35 @@
           "id": "Z0cUAyunIqDTMyIS",
           "name": "Telegram account"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
     }
   ],
   "connections": {
+    "Manual Start": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "Settings": {
       "main": [
         [
@@ -336,6 +472,17 @@
       "main": [
         [
           {
+            "node": "Read Ideas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Ideas": {
+      "main": [
+        [
+          {
             "node": "Build Context",
             "type": "main",
             "index": 0
@@ -347,8 +494,59 @@
       "main": [
         [
           {
+            "node": "Is Regen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Regen": {
+      "main": [
+        [
+          {
+            "node": "Patch Editor",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
             "node": "Idea LLM",
             "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Patch Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Patch Editor",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Patch Editor": {
+      "main": [
+        [
+          {
+            "node": "Apply Idea Patch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Idea Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Idea LLM",
+            "type": "ai_languageModel",
             "index": 0
           }
         ]
@@ -365,7 +563,29 @@
         ]
       ]
     },
+    "Apply Idea Patch": {
+      "main": [
+        [
+          {
+            "node": "Clean Ideas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "Parse Ideas": {
+      "main": [
+        [
+          {
+            "node": "Clean Ideas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean Ideas": {
       "main": [
         [
           {
@@ -393,39 +613,6 @@
           {
             "node": "Send Telegram",
             "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Schedule Weekly": {
-      "main": [
-        [
-          {
-            "node": "Settings",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Manual Start": {
-      "main": [
-        [
-          {
-            "node": "Settings",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "OpenRouter Model": {
-      "ai_languageModel": [
-        [
-          {
-            "node": "Idea LLM",
-            "type": "ai_languageModel",
             "index": 0
           }
         ]

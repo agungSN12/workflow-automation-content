@@ -1,0 +1,379 @@
+{
+  "name": "05 - Schedule Generator",
+  "nodes": [
+    {
+      "id": "n_ewt",
+      "name": "Execute Workflow Trigger",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -40,
+        0
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "n_manual",
+      "name": "Manual Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        200
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "n_set",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        180,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "spreadsheetId",
+              "value": "1qtLGya59BnofBcmxJPTbU9MtL-ahvYNd6K6pyXl5DZs",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n_sheets",
+      "name": "Read Sheets",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        400,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://sheets.googleapis.com/v4/spreadsheets/{{ $json.spreadsheetId }}/values:batchGet?ranges=Config!A%3AZ&ranges=Content!A%3AZ&ranges=Schedule!A%3AZ&ranges=Ideas!A%3AZ",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api"
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2e88CChbWkj7F5rM",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "n_cfg",
+      "name": "Read Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        620,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const api = $('Read Sheets').first().json;\nconst vr = (api.valueRanges || []).find(function(v){ return String(v.range || '').indexOf('Config!') === 0; });\nconst values = (vr && vr.values) || [];\nif (values.length < 2) { return [{ json: {} }]; }\nconst headers = values[0];\nreturn values.slice(1).map(function(r){ const o = {}; headers.forEach(function(h, i){ o[h] = r[i] !== undefined ? r[i] : ''; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_content",
+      "name": "Read Content",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        620,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const api = $('Read Sheets').first().json;\nconst vr = (api.valueRanges || []).find(function(v){ return String(v.range || '').indexOf('Content!') === 0; });\nconst values = (vr && vr.values) || [];\nif (values.length < 2) { return [{ json: {} }]; }\nconst headers = values[0];\nreturn values.slice(1).map(function(r){ const o = {}; headers.forEach(function(h, i){ o[h] = r[i] !== undefined ? r[i] : ''; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_sched",
+      "name": "Read Schedule",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        840,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const api = $('Read Sheets').first().json;\nconst vr = (api.valueRanges || []).find(function(v){ return String(v.range || '').indexOf('Schedule!') === 0; });\nconst values = (vr && vr.values) || [];\nif (values.length < 2) { return [{ json: {} }]; }\nconst headers = values[0];\nreturn values.slice(1).map(function(r){ const o = {}; headers.forEach(function(h, i){ o[h] = r[i] !== undefined ? r[i] : ''; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_ideas",
+      "name": "Read Ideas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1060,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const api = $('Read Sheets').first().json;\nconst vr = (api.valueRanges || []).find(function(v){ return String(v.range || '').indexOf('Ideas!') === 0; });\nconst values = (vr && vr.values) || [];\nif (values.length < 2) { return [{ json: {} }]; }\nconst headers = values[0];\nreturn values.slice(1).map(function(r){ const o = {}; headers.forEach(function(h, i){ o[h] = r[i] !== undefined ? r[i] : ''; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_pick",
+      "name": "Pick Targets",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const cfg = {};\n$('Read Config').all().forEach(function(i){ if (i.json.key) cfg[String(i.json.key).trim()] = i.json.value; });\nconst contents = $('Read Content').all().map(function(i){ return i.json; });\nconst schedules = $('Read Schedule').all().map(function(i){ return i.json; });\nconst ideas = $('Read Ideas').all().map(function(i){ return i.json; });\nlet trig = {};\ntry { trig = $('Execute Workflow Trigger').first().json || {}; } catch (e) { trig = {}; }\nfunction wib(){ return new Date(Date.now() + 7 * 3600 * 1000); }\nfunction ymd(d){ return d.toISOString().slice(0, 10); }\nfunction addDays(dateStr, n){ const d = new Date(dateStr + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }\nfunction hhmmToMin(t){ const m = String(t).match(/(\\d{1,2}):(\\d{2})/); return m ? (Number(m[1]) * 60 + Number(m[2])) : 0; }\nfunction dayName(dateStr){ try { return ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'][new Date(dateStr + 'T00:00:00Z').getUTCDay()]; } catch (e) { return ''; } }\nlet chosen = [];\nif (Array.isArray(trig.content_ids) && trig.content_ids.length) {\n  trig.content_ids.forEach(function(id){ const c = contents.find(function(x){ return String(x.content_id) === String(id); }); if (c) chosen.push(c); });\n} else if (trig.content_id) {\n  const c = contents.find(function(x){ return String(x.content_id) === String(trig.content_id); }); if (c) chosen.push(c);\n} else {\n  chosen = contents.filter(function(c){ return c.status === 'approved'; });\n}\nif (!chosen.length) { return []; }\nconst chatId = String(trig.chatId || cfg.telegram_chat_id || '');\nconst ts = new Date().toISOString();\nconst slots = String(cfg.posting_times || cfg.posting_time || '12:00,19:30').split(',').map(function(s){ return s.trim(); }).filter(Boolean);\nif (!slots.length) slots.push('12:00');\nconst now = wib();\nconst nowDate = ymd(now);\nconst nowMin = now.getUTCHours() * 60 + now.getUTCMinutes();\nconst occupied = {};\nschedules.forEach(function(s){ if (!s.publish_at) return; const st = String(s.status || ''); if (st === 'deleted' || st === 'superseded') return; occupied[String(s.publish_at).slice(0, 16)] = true; });\nfunction nextSlot(){\n  for (let d = 0; d < 30; d++) {\n    const date = addDays(nowDate, d);\n    for (let i = 0; i < slots.length; i++) {\n      const slot = slots[i];\n      const min = hhmmToMin(slot);\n      if (d === 0 && min <= nowMin) continue;\n      const key = date + 'T' + slot;\n      if (occupied[key]) continue;\n      occupied[key] = true;\n      return { date: date, slot: slot };\n    }\n  }\n  return null;\n}\nreturn chosen.map(function(c){\n  const idea = ideas.find(function(i){ return String(i.idea_id) === String(c.idea_id); }) || {};\n  const ex = schedules.find(function(s){ return String(s.content_id) === String(c.content_id); }) || null;\n  let date = '';\n  let slot = '';\n  if (ex && ex.date && ex.post_time_ig) { date = ex.date; slot = ex.post_time_ig; }\n  else { const ns = nextSlot(); date = ns ? ns.date : nowDate; slot = ns ? ns.slot : slots[0]; }\n  const publishAt = date + 'T' + slot + ':00+07:00';\n  const fmt = String(c.format || (ex && ex.format_plan) || 'single').toLowerCase();\n  const platforms = fmt === 'thread' ? 'threads' : 'instagram';\n  return { json: { schedule_id: (ex && ex.schedule_id) || ('SCH-' + c.content_id), week: idea.week || (ex && ex.week) || '', date: date, day: dayName(date), idea_id: c.idea_id, topic: idea.topic || (ex && ex.topic) || '', angle: idea.angle || (ex && ex.angle) || '', format_plan: fmt, platforms: platforms, post_time_ig: slot, post_time_threads: slot, status: 'pending_approval', content_id: c.content_id, postiz_group_id: (ex && ex.postiz_group_id) || '', approved_at: '', publish_at: publishAt, posted_at: (ex && ex.posted_at) || '', reminder_sent: (ex && ex.reminder_sent) || false, missed_reason: '', notes: (ex && ex.notes) || '', created_at: (ex && ex.created_at) || ts, updated_at: ts, cfg: cfg, chatId: chatId } };\n});"
+      }
+    },
+    {
+      "id": "n_clean",
+      "name": "Clean Schedule",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1500,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const allowed = ['schedule_id','week','date','day','idea_id','topic','angle','format_plan','platforms','post_time_ig','post_time_threads','status','content_id','postiz_group_id','approved_at','publish_at','posted_at','reminder_sent','missed_reason','notes','created_at','updated_at'];\nreturn $input.all().map(function(i){ const o = {}; allowed.forEach(function(k){ if (i.json[k] !== undefined) o[k] = i.json[k]; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_save",
+      "name": "Upsert Schedule",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1720,
+        0
+      ],
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1qtLGya59BnofBcmxJPTbU9MtL-ahvYNd6K6pyXl5DZs"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Schedule"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "schema": [],
+          "matchingColumns": [
+            "schedule_id"
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2e88CChbWkj7F5rM",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "n_tg",
+      "name": "Build Telegram",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1940,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const rows = $('Clean Schedule').all().map(function(i){ return i.json; });\nconst t0 = $('Pick Targets').first().json || {};\nconst cfg = t0.cfg || {};\nconst chatId = t0.chatId || cfg.telegram_chat_id || '';\nfunction clean(s){ return String(s == null ? '' : s).replace(/[^\\x20-\\x7E\\n]/g, ' ').split(String.fromCharCode(96)).join('').replace(/[*~]/g, '').replace(/(^|\\n)#{1,6}\\s+/g, '$1').replace(/[ ]+\\n/g, '\\n').replace(/ {2,}/g, ' ').trim(); }\nfunction esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }\nfunction cut(s, n){ s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1).trim() + '...' : s; }\nreturn rows.map(function(r){\n  let t = '<b>JADWAL SIAP REVIEW</b>\\n';\n  t += '<b>ID</b> <code>' + esc(r.schedule_id || '') + '</code>\\n';\n  t += '<b>Konten</b> <code>' + esc(r.content_id || '') + '</code>\\n';\n  t += '<b>Tanggal</b> ' + esc(r.date || '') + '\\n';\n  t += '<b>Jam</b> ' + esc(r.post_time_ig || '') + ' WIB\\n';\n  t += '<b>Publish</b> ' + esc(r.publish_at || '') + '\\n';\n  t += '<b>Topik</b> ' + esc(clean(r.topic)) + '\\n';\n  t += '<b>Format</b> ' + esc(r.format_plan || '') + '\\n';\n  t += '\\n<b>Aksi</b>\\n';\n  t += '<code>/acc ' + esc(r.schedule_id || '') + '</code>\\n';\n  t += '<code>/acc schedule all</code>\\n';\n  t += '<code>/regen ' + esc(r.schedule_id || '') + ' YYYY-MM-DD HH:MM</code>\\n';\n  t += 'Semua perintah: /help';\n  return { json: { chatId: chatId, text: t } };\n});"
+      }
+    },
+    {
+      "id": "n_send",
+      "name": "Send Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2160,
+        0
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "Z0cUAyunIqDTMyIS",
+          "name": "Telegram account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "connections": {
+    "Execute Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Start": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Read Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Sheets": {
+      "main": [
+        [
+          {
+            "node": "Read Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Config": {
+      "main": [
+        [
+          {
+            "node": "Read Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Content": {
+      "main": [
+        [
+          {
+            "node": "Read Schedule",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Schedule": {
+      "main": [
+        [
+          {
+            "node": "Read Ideas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Ideas": {
+      "main": [
+        [
+          {
+            "node": "Pick Targets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick Targets": {
+      "main": [
+        [
+          {
+            "node": "Clean Schedule",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean Schedule": {
+      "main": [
+        [
+          {
+            "node": "Upsert Schedule",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Schedule": {
+      "main": [
+        [
+          {
+            "node": "Build Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Telegram": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jakarta"
+  },
+  "active": false
+}

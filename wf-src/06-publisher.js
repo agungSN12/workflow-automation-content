@@ -8,28 +8,34 @@ const selectDue = [
   "$('Read Config').all().forEach(function(i){ if (i.json.key) cfg[String(i.json.key).trim()] = i.json.value; });",
   "const contents = $('Read Content').all().map(function(i){ return i.json; });",
   "const schedules = $('Read Schedule').all().map(function(i){ return i.json; });",
-  "function wib() { return new Date(Date.now() + 7 * 3600 * 1000); }",
-  "function ymd(d) { return d.toISOString().slice(0, 10); }",
-  "const now = wib();",
-  "const today = ymd(now);",
-  "const minutes = now.getUTCHours() * 60 + now.getUTCMinutes();",
+  "function mediaOf(c){ try { const m = JSON.parse(c.media_json || '[]'); return Array.isArray(m) ? m : []; } catch (e) { return []; } }",
+  "function threadOf(c){ try { return JSON.parse(c.threads_json || '[]'); } catch (e) { return []; } }",
+  "function fmtOf(c){ let f = String((c && c.format) || '').toLowerCase(); try { const b = JSON.parse((c && c.brief_json) || '{}'); if (b && b.format) f = String(b.format).toLowerCase(); } catch (e) {} return ['single','carousel','thread'].indexOf(f) >= 0 ? f : 'single'; }",
+  "function platsOf(c){ return fmtOf(c) === 'thread' ? 'threads' : 'instagram'; }",
+  "function contentOf(cid){ return contents.find(function(c){ return String(c.content_id) === String(cid); }) || null; }",
+  "const nowIso = new Date().toISOString();",
+  "const nowMs = Date.now();",
   "let force = null;",
   "try { const e = $('Execute Workflow Trigger').first().json; if (e && e.content_id) force = e; } catch (err) {}",
-  "function schedFor(c) { return schedules.find(function(s){ return String(s.content_id) === String(c.content_id) || s.date === c.date; }); }",
-  "function mediaOf(c) { try { const m = JSON.parse(c.media_json || '[]'); return Array.isArray(m) ? m : []; } catch (e) { return []; } }",
   "const out = [];",
+  "function pushPost(s, c, forced){",
+  "  out.push({ json: { action: 'post', content_id: c.content_id, schedule_id: (s && s.schedule_id) || '', date: c.date || (s && s.date) || '', platforms: platsOf(c), ig_caption: c.ig_caption, thread: threadOf(c), media: mediaOf(c), type: 'now', dateIso: nowIso, cfg: cfg, topic: (s && s.topic) || '', canva_design_ids: c.canva_design_ids || '', canva_template_id: c.canva_template_id || '', chatId: String(cfg.telegram_chat_id || ''), forced: !!forced } });",
+  "}",
   "if (force) {",
-  "  const c = contents.find(function(x){ return String(x.content_id) === String(force.content_id); });",
-  "  if (c) {",
-  "    const s = schedFor(c);",
-  "    out.push({ json: { action: 'post', content_id: c.content_id, schedule_id: s ? s.schedule_id : '', date: c.date, platforms: c.platforms, ig_caption: c.ig_caption, thread: (function(){ try { return JSON.parse(c.threads_json || '[]'); } catch (e) { return []; } })(), media: mediaOf(c), type: 'now', dateIso: now.toISOString(), cfg: cfg, topic: s ? s.topic : '', forced: true, canva_design_ids: c.canva_design_ids || '', canva_mode: cfg.canva_mode || '', canva_api_base: cfg.canva_api_base || 'https://api.canva.com/rest/v1' } });",
-  "  }",
+  "  const c = contentOf(force.content_id);",
+  "  if (c) { const s = schedules.find(function(x){ return String(x.content_id) === String(c.content_id); }) || null; pushPost(s, c, true); }",
   "} else {",
-  "  contents.filter(function(c){ return c.date === today && c.status === 'approved'; }).forEach(function(c){",
-  "    const s = schedFor(c);",
-  "    if (s && s.status !== 'approved' && s.status !== 'published') return;",
-  "    const late = minutes >= 615;",
-  "    out.push({ json: { action: late ? 'miss' : 'post', content_id: c.content_id, schedule_id: s ? s.schedule_id : '', date: c.date, platforms: c.platforms, ig_caption: c.ig_caption, thread: (function(){ try { return JSON.parse(c.threads_json || '[]'); } catch (e) { return []; } })(), media: mediaOf(c), type: minutes >= 600 ? 'now' : 'schedule', dateIso: minutes >= 600 ? now.toISOString() : (today + 'T' + (cfg.posting_time || '10:00') + ':00+07:00'), cfg: cfg, topic: s ? s.topic : '', forced: false, canva_design_ids: c.canva_design_ids || '', canva_mode: cfg.canva_mode || '', canva_api_base: cfg.canva_api_base || 'https://api.canva.com/rest/v1' } });",
+  "  schedules.forEach(function(s){",
+  "    if (String(s.status || '') !== 'approved') return;",
+  "    if (s.posted_at) return;",
+  "    if (!s.publish_at) return;",
+  "    const pub = new Date(String(s.publish_at));",
+  "    if (isNaN(pub.getTime())) return;",
+  "    if (pub.getTime() > nowMs) return;",
+  "    const c = contentOf(s.content_id);",
+  "    if (!c) return;",
+  "    if (String(c.status || '') !== 'approved') return;",
+  "    pushPost(s, c, false);",
   "  });",
   "}",
   "if (!out.length) { return [{ json: { action: 'noop' } }]; }",
@@ -85,19 +91,31 @@ const buildPosts = [
   "  const thId = (d.channels && d.channels.threads) || (d.cfg && d.cfg.threads_integration_id) || '';",
   "  const posts = [];",
   "  const missing = [];",
+  "  if (plats.indexOf('instagram') >= 0 && imgs.length === 0) { out.push({ json: { build_error: 'Instagram butuh minimal 1 media (Canva kosong) untuk ' + d.content_id + '. Regenerate Canva dulu.', content_id: d.content_id, schedule_id: d.schedule_id, chatId: (d.cfg && d.cfg.telegram_chat_id) || '', topic: d.topic || '' } }); return; }",
   "  if (plats.indexOf('instagram') >= 0) { if (igId) { posts.push({ integration: { id: igId }, value: [{ content: d.ig_caption || '', image: imgs }], settings: { __type: 'instagram', post_type: 'post' } }); } else { missing.push('instagram'); } }",
   "  if (plats.indexOf('threads') >= 0) { if (thId) { const th = Array.isArray(d.thread) && d.thread.length ? d.thread : [d.ig_caption || '']; posts.push({ integration: { id: thId }, value: th.map(function(t){ return { content: t, image: [] }; }), settings: { __type: 'threads' } }); } else { missing.push('threads'); } }",
   "  if (missing.length) { out.push({ json: { build_error: 'Channel Postiz belum terhubung: ' + missing.join(', ') + ' (' + d.content_id + ')', content_id: d.content_id, chatId: (d.cfg && d.cfg.telegram_chat_id) || '', topic: d.topic || '' } }); return; }",
   "  if (!posts.length) { out.push({ json: { build_error: 'Tidak ada platform yang bisa diposting untuk ' + d.content_id, content_id: d.content_id, chatId: (d.cfg && d.cfg.telegram_chat_id) || '', topic: d.topic || '' } }); return; }",
-  "  out.push({ json: { body: { type: d.type || 'schedule', shortLink: false, date: d.dateIso, tags: [], posts: posts }, content_id: d.content_id, schedule_id: d.schedule_id, cfg: d.cfg, chatId: (d.cfg && d.cfg.telegram_chat_id) || '', topic: d.topic || '' } });",
+  "  out.push({ json: { body: { type: d.type || 'schedule', shortLink: false, date: d.dateIso, tags: [], posts: posts }, content_id: d.content_id, schedule_id: d.schedule_id, cfg: d.cfg, canva_template_id: d.canva_template_id || '', chatId: (d.cfg && d.cfg.telegram_chat_id) || '', topic: d.topic || '' } });",
   "});",
   "return out;",
 ].join('\n');
 
 const buildErrorTg = [
+  L.CLEAN,
   "const j = $input.first().json || {};",
-  "const text = 'POSTIZ GAGAL\\n\\n' + (j.build_error || 'unknown') + (j.topic ? '\\n' + j.topic : '');",
-  "return [{ json: { chatId: j.chatId || '', text: String(text).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') } }];",
+  "const sd = $getWorkflowStaticData('global');",
+  "const key = String(j.content_id || j.schedule_id || j.build_error || 'err');",
+  "const now = Date.now();",
+  "sd.alerted = sd.alerted || {};",
+  "const last = Number(sd.alerted[key] || 0);",
+  "if (last && (now - last) < 3600000) { return []; }",
+  "sd.alerted[key] = now;",
+  "let t = '<b>POSTIZ GAGAL</b>\\n';",
+  "t += 'Error: ' + esc(j.build_error || 'unknown') + '\\n';",
+  "if (j.topic) t += 'Topik: ' + esc(j.topic) + '\\n';",
+  "t += '\\nSemua perintah: /help';",
+  "return [{ json: { chatId: j.chatId || '', text: t } }];",
 ].join('\n');
 
 const parseResult = [
@@ -124,6 +142,7 @@ const parseResult = [
   "return [{ json: {",
   "  content_id: meta.content_id,",
   "  schedule_id: meta.schedule_id,",
+  "  canva_template_id: meta.canva_template_id || '',",
   "  chatId: meta.chatId,",
   "  topic: meta.topic,",
   "  status: ok ? 'queued' : 'failed',",
@@ -136,7 +155,7 @@ const parseResult = [
 ].join('\n');
 
 const cleanContentUpdate = [
-  "const allowed = ['content_id','status','postiz_post_ids','postiz_group_id','posted_at','error','updated_at'];",
+  "const allowed = ['content_id','status','postiz_post_ids','postiz_group_id','posted_at','error','updated_at','canva_template_id'];",
   "return $input.all().map(function(i){ const o = {}; allowed.forEach(function(k){ if (i.json[k] !== undefined) o[k] = i.json[k]; }); return { json: o }; });",
 ].join('\n');
 
@@ -146,26 +165,29 @@ const cleanScheduleUpdate = [
 ].join('\n');
 
 const buildTg = [
+  L.CLEAN,
   "const j = $('Parse Result').first().json;",
   "const cfg = ($('Build Posts').first().json || {}).cfg || {};",
-  "const NL = String.fromCharCode(10);",
-  "let t;",
-  "if (j.status === 'failed') {",
-  "  t = 'POSTIZ GAGAL' + NL + NL + j.content_id + NL + (j.topic || '') + NL + 'Status: failed';",
-  "  if (j.error) t += NL + 'Error: ' + j.error;",
-  "} else {",
-  "  t = 'POSTIZ QUEUED' + NL + NL + j.content_id + NL + (j.topic || '') + NL + 'Status: ' + j.status;",
-  "}",
-  "return [{ json: { chatId: cfg.telegram_chat_id || j.chatId || '', text: String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') } }];",
+  "const ok = j.status !== 'failed';",
+  "let t = ok ? '<b>POSTIZ QUEUED</b>' : '<b>POSTIZ GAGAL</b>';",
+  "t += '\\n';",
+  "t += '<b>Konten</b> <code>' + esc(j.content_id || '') + '</code>\\n';",
+  "if (j.topic) t += '<b>Topik</b> ' + esc(j.topic) + '\\n';",
+  "t += '<b>Status</b> ' + esc(j.status || '') + '\\n';",
+  "if (!ok && j.error) t += '<b>Error</b> ' + esc(j.error) + '\\n';",
+  "t += '\\nSemua perintah: /help';",
+  "return [{ json: { chatId: cfg.telegram_chat_id || j.chatId || '', text: t } }];",
 ].join('\n');
 
 const buildMissed = [
+  L.CLEAN,
   "const rows = $('Select Due').all().map(function(i){ return i.json; }).filter(function(x){ return x.action === 'miss'; });",
   "if (!rows.length) { return [{ json: { chatId: '', text: '' } }]; }",
   "const cfg = rows[0].cfg || {};",
-  "let t = 'TERLEWAT 10:15\\n\\nBelum diposting:\\n';",
-  "rows.forEach(function(r){ t += '- ' + r.content_id + ' - ' + (r.topic || '') + '\\n  /post-content ' + r.content_id + '\\n'; });",
-  "return [{ json: { chatId: cfg.telegram_chat_id || '', text: String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') } }];",
+  "let t = '<b>TERLEWAT</b>\\n';",
+  "rows.forEach(function(r){ t += '<code>' + esc(r.content_id || '') + '</code> ' + esc(r.topic || '') + '\\n'; });",
+  "t += '\\nSemua perintah: /help';",
+  "return [{ json: { chatId: cfg.telegram_chat_id || '', text: t } }];",
 ].join('\n');
 
 const exportUrls = [
@@ -193,7 +215,7 @@ function rule(key, index) {
 }
 
 const nodes = [
-  { id: 'n_sched', name: 'Schedule Publisher', type: 'n8n-nodes-base.scheduleTrigger', typeVersion: 1.2, position: [-40, 0], parameters: { rule: { interval: [{ field: 'cronExpression', expression: '*/15 6-21 * * *' }] } } },
+  { id: 'n_sched', name: 'Schedule Publisher', type: 'n8n-nodes-base.scheduleTrigger', typeVersion: 1.2, position: [-40, 0], parameters: { rule: { interval: [{ field: 'cronExpression', expression: '*/10 * * * *' }] } } },
   { id: 'n_ewt', name: 'Execute Workflow Trigger', type: 'n8n-nodes-base.executeWorkflowTrigger', typeVersion: 1.1, position: [-40, 220], parameters: { inputSource: 'passthrough' } },
   L.setNode('n_set', 'Settings', [180, 0], [{ id: 'a1', name: 'spreadsheetId', value: L.SS, type: 'string' }]),
   L.gsBatch('n_sheets', 'Read Sheets', [400, 0], ['Config', 'Content', 'Schedule']),
@@ -278,8 +300,8 @@ connections['Clean Schedule Update'] = { main: [[{ node: 'Update Schedule', type
 connections['Build Telegram'] = { main: [[{ node: 'Send Telegram', type: 'main', index: 0 }]] };
 connections['Build Missed'] = { main: [[{ node: 'Send Missed', type: 'main', index: 0 }]] };
 
-L.save('04-canva-postiz-publisher.json', {
-  name: '04 - Canva Postiz Publisher',
+L.save('06-publisher.json', {
+  name: '06 - Publisher',
   nodes,
   connections,
   settings: L.baseSettings(),

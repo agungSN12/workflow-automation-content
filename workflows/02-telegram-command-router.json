@@ -10,11 +10,12 @@
         0,
         0
       ],
+      "webhookId": "3e79ad98-0255-4db6-a998-cfb57e7448fb",
       "parameters": {
         "updates": [
           "message"
         ],
-        "options": {}
+        "additionalFields": {}
       },
       "credentials": {
         "telegramApi": {
@@ -57,7 +58,7 @@
       ],
       "parameters": {
         "method": "GET",
-        "url": "=https://sheets.googleapis.com/v4/spreadsheets/{{ $json.spreadsheetId }}/values:batchGet?ranges=Config!A%3AZ&ranges=Ideas!A%3AZ&ranges=Schedule!A%3AZ&ranges=Content!A%3AZ",
+        "url": "=https://sheets.googleapis.com/v4/spreadsheets/{{ $json.spreadsheetId }}/values:batchGet?ranges=Config!A%3AZ&ranges=Ideas!A%3AZ&ranges=Briefs!A%3AZ&ranges=Schedule!A%3AZ&ranges=Content!A%3AZ",
         "options": {
           "response": {
             "response": {
@@ -103,12 +104,25 @@
       }
     },
     {
+      "id": "n_briefs",
+      "name": "Read Briefs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const api = $('Read Sheets').first().json;\nconst vr = (api.valueRanges || []).find(function(v){ return String(v.range || '').indexOf('Briefs!') === 0; });\nconst values = (vr && vr.values) || [];\nif (values.length < 2) { return [{ json: {} }]; }\nconst headers = values[0];\nreturn values.slice(1).map(function(r){ const o = {}; headers.forEach(function(h, i){ o[h] = r[i] !== undefined ? r[i] : ''; }); return { json: o }; });"
+      }
+    },
+    {
       "id": "n_sched",
       "name": "Read Schedule",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        880,
+        1100,
         0
       ],
       "parameters": {
@@ -121,7 +135,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1100,
+        1320,
         0
       ],
       "parameters": {
@@ -134,11 +148,11 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1320,
+        1540,
         0
       ],
       "parameters": {
-        "jsCode": "const u = $('Telegram Trigger').first().json;\nconst msg = u.message || u.channel_post || u;\nconst text = String(msg.text || '').trim();\nconst chatId = msg.chat && msg.chat.id ? String(msg.chat.id) : '';\nconst fromId = msg.from && msg.from.id ? String(msg.from.id) : '';\nconst cfg = {};\n$('Read Config').all().forEach(function(i){ if (i.json.key) cfg[String(i.json.key).trim()] = i.json.value; });\nif (!chatId) { return [{ json: { action: 'noop' } }]; }\nif (cfg.telegram_admin_id && String(cfg.telegram_admin_id) !== fromId) { return [{ json: { action: 'noop' } }]; }\nconst ideas = $('Read Ideas').all().map(function(i){ return i.json; });\nconst schedules = $('Read Schedule').all().map(function(i){ return i.json; });\nconst contents = $('Read Content').all().map(function(i){ return i.json; });\nconst ssId = $('Settings').first().json.spreadsheetId;\nconst sheetUrl = 'https://docs.google.com/spreadsheets/d/' + ssId + '/edit';\nfunction wib() { return new Date(Date.now() + 7 * 3600 * 1000); }\nfunction ymd(d) { return d.toISOString().slice(0, 10); }\nfunction addDays(d, n) { const x = new Date(d.getTime()); x.setUTCDate(x.getUTCDate() + n); return x; }\nfunction dayIndex(d) { return ['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'].indexOf(d); }\nfunction isoWeek(d) { const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())); const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const ys = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); const w = Math.ceil(((t - ys) / 86400000 + 1) / 7); return t.getUTCFullYear() + '-W' + String(w).padStart(2, '0'); }\nfunction nextMonday() { const d = wib(); const day = d.getUTCDay(); let diff = (1 - day + 7) % 7; if (diff === 0) diff = 7; return addDays(d, diff); }\nconst now = wib();\nconst today = ymd(now);\nconst ts = new Date().toISOString();\nfunction clean(s){ return String(s == null ? '' : s).replace(/[\\p{Extended_Pictographic}\\u200d\\uFE0F]/gu, '').split(String.fromCharCode(96)).join('').replace(/[*~]/g, '').replace(/(^|\\n)#{1,6}\\s+/g, '$1').replace(/[ \\t]+\\n/g, '\\n').replace(/[ \\t]{2,}/g, ' ').trim(); }\nconst out = [];\nfunction reply(t) { out.push({ json: { action: 'reply', chatId: chatId, text: String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') } }); }\nconst weeks = Array.from(new Set(ideas.map(function(i){ return i.week; }).filter(Boolean))).sort();\nconst pendingWeeks = Array.from(new Set(ideas.filter(function(i){ return i.status === 'pending'; }).map(function(i){ return i.week; }))).sort();\nconst activeWeek = pendingWeeks[pendingWeeks.length - 1] || weeks[weeks.length - 1] || isoWeek(now);\nconst activeIdeas = ideas.filter(function(i){ return i.week === activeWeek && i.status !== 'deleted'; }).sort(function(a, b){ return (dayIndex(a.day) - dayIndex(b.day)) || String(a.idea_id).localeCompare(String(b.idea_id)); });\nlet raw = text.replace(/^\\//, '');\nlet parts = raw.split(/\\s+/).filter(function(x){ return x; });\nlet cmd = (parts.shift() || '').toLowerCase().replace(/-/g, '_');\nif (cmd === 'acc' && parts[0] === 'ide') { cmd = 'idea_acc'; parts.shift(); }\nelse if (cmd === 'acc' && parts[0] === 'konten') { cmd = 'content_acc'; parts.shift(); }\nelse if (cmd === 'hapus' && parts[0] === 'ide') { cmd = 'idea_del'; parts.shift(); }\nelse if (cmd === 'edit' && parts[0] === 'ide') { cmd = 'idea_edit'; parts.shift(); }\nelse if (cmd === 'edit' && parts[0] === 'konten') { cmd = 'content_edit'; parts.shift(); }\nelse if (cmd === 'post' && parts[0] === 'konten') { cmd = 'post_content'; parts.shift(); }\nelse if (cmd === 'tolak' && parts[0] === 'konten') { cmd = 'content_reject'; parts.shift(); }\nelse if (cmd === 'regen' && parts[0] === 'konten') { cmd = 'content_regen'; parts.shift(); }\nconst alias = { ide: 'ideas', ideas: 'ideas', konten: 'content', content: 'content', bantu: 'help', ideaacc: 'idea_acc', accide: 'idea_acc', accideas: 'idea_acc', ideasacc: 'idea_acc', acc_ide: 'idea_acc', acc_ideas: 'idea_acc', ideadel: 'idea_del', hapus_ide: 'idea_del', ideaedit: 'idea_edit', edit_ide: 'idea_edit', idearestore: 'idea_restore', ideaadd: 'idea_add', acc_konten: 'content_acc', contentacc: 'content_acc', tolak_konten: 'content_reject', regen_konten: 'content_regen', contentregen: 'content_regen', contentreject: 'content_reject', contentcanva: 'content_canva', postcontent: 'post_content', canva: 'content_canva', posting: 'post_content', schedulecancel: 'schedule_cancel', cancel: 'schedule_cancel' };\ncmd = alias[cmd] || cmd;\nconst helpText = ['Perintah tersedia', '', '/ideas - daftar ide', '/idea_acc [1,3] - ACC ide', '/idea_edit 3 topic=...; angle=...', '/idea_del 2 - hapus ide', '/idea_restore <idea_id>', '/idea_add <topik>', '', '/content - konten hari ini', '/content_acc [CNT-...]', '/content_regen [CNT-...] [ig|threads]', '/content_reject CNT-... alasan', '/content_canva [CNT-...]', '/post-content [CNT-...]', '/schedule_cancel <SCH-...|today>', '', '/status - ringkasan', '/link - spreadsheet', '/trash - item terhapus'].join('\\n');\nfunction parseNums(arr) { const s = arr.join(' '); return (s.match(/[0-9]+/g) || []).map(Number); }\nfunction findContent(idArg) { if (idArg) { return contents.find(function(c){ return String(c.content_id) === idArg; }); } return contents.filter(function(c){ return c.date === today; }).sort(function(a, b){ return String(b.updated_at || '').localeCompare(String(a.updated_at || '')); })[0]; }\nif (cmd === 'help' || cmd === 'start') { reply(helpText); }\nelse if (cmd === 'link' || cmd === 'content_sheet') { reply('Spreadsheet: ' + sheetUrl + '\\nTab Content: ' + sheetUrl + '#gid=0'); }\nelse if (cmd === 'ideas') {\n  if (!activeIdeas.length) { reply('Belum ada ide untuk minggu aktif (' + activeWeek + '). Jalankan workflow 01 dulu.'); }\n  else { let t = 'IDE ' + activeWeek + '\\n\\n'; activeIdeas.forEach(function(r, i){ t += (i + 1) + '. ' + clean(r.topic) + ' (' + r.day + ') - ' + r.status + '\\n'; }); t += '\\nSheet: ' + sheetUrl; reply(t); }\n}\nelse if (cmd === 'idea_acc') {\n  const nums = parseNums(parts);\n  let chosen = activeIdeas.filter(function(i){ return i.status === 'pending'; });\n  if (nums.length) { chosen = nums.map(function(n){ return activeIdeas[n - 1]; }).filter(function(x){ return x && x.status === 'pending'; }); }\n  if (!chosen.length) { reply('Tidak ada ide pending yang bisa di-ACC.'); }\n  else {\n    const mon = nextMonday();\n    const times = (cfg.posting_time || '10:00').split(':');\n    let t = 'Jadwal dibuat\\n\\n';\n    chosen.forEach(function(idea) {\n      let off = dayIndex(idea.day); if (off < 0) off = 0;\n      let date = addDays(mon, off);\n      const contentId = 'CNT-' + ymd(date);\n      const publishAt = ymd(date) + 'T' + (cfg.posting_time || '10:00') + ':00+07:00';\n      const existing = schedules.find(function(s){ return String(s.content_id) === contentId || String(s.idea_id) === String(idea.idea_id); });\n      out.push({ json: { action: 'update_ideas', idea_id: idea.idea_id, status: 'approved', prev_status: idea.status, updated_at: ts } });\n      if (existing) {\n        out.push({ json: { action: 'update_schedule', schedule_id: existing.schedule_id, week: idea.week, date: ymd(date), day: idea.day, idea_id: idea.idea_id, topic: idea.topic, angle: idea.angle, format_plan: idea.format_hint, platforms: idea.platforms || (cfg.platforms || 'instagram,threads'), post_time_ig: cfg.posting_time || '10:00', post_time_threads: cfg.posting_time || '10:00', status: 'scheduled', content_id: contentId, publish_at: publishAt, updated_at: ts } });\n        t += idea.day + ' ' + ymd(date) + ' - ' + idea.topic + ' (update)' + '\\n';\n      } else {\n        let schedId = 'SCH-' + ymd(date);\n        let n = 2; while (schedules.some(function(s){ return s.schedule_id === schedId; }) || out.some(function(o){ return o.json.schedule_id === schedId; })) { schedId = 'SCH-' + ymd(date) + '-' + n; n++; }\n        out.push({ json: { action: 'append_schedule', schedule_id: schedId, week: idea.week, date: ymd(date), day: idea.day, idea_id: idea.idea_id, topic: idea.topic, angle: idea.angle, format_plan: idea.format_hint, platforms: idea.platforms || (cfg.platforms || 'instagram,threads'), post_time_ig: cfg.posting_time || '10:00', post_time_threads: cfg.posting_time || '10:00', status: 'scheduled', content_id: contentId, postiz_group_id: '', approved_at: '', publish_at: publishAt, posted_at: '', reminder_sent: false, missed_reason: '', notes: '', created_at: ts, updated_at: ts } });\n        t += idea.day + ' ' + ymd(date) + ' - ' + idea.topic + '\\n';\n      }\n    });\n    t += '\\nKonten digenerate 07:00 hari-H.';\n    reply(t);\n  }\n}\nelse if (cmd === 'idea_del') {\n  const nums = parseNums(parts); const n = nums[0];\n  const idea = n ? activeIdeas[n - 1] : null;\n  if (!idea) { reply('Nomor ide tidak ditemukan. Lihat /ideas.'); }\n  else { out.push({ json: { action: 'update_ideas', idea_id: idea.idea_id, status: 'deleted', prev_status: idea.status, deleted_at: ts, delete_reason: parts.slice(1).join(' ') || 'dihapus admin', updated_at: ts } }); reply('Ide #' + n + ' dihapus (soft delete).\\nRestore: /idea_restore ' + idea.idea_id); }\n}\nelse if (cmd === 'idea_restore') {\n  const arg = parts[0] || '';\n  const idea = ideas.find(function(i){ return String(i.idea_id) === arg; });\n  if (!idea) { reply('Format: /idea_restore <idea_id>. Contoh: /idea_restore IDEA-2026W49-02'); }\n  else { out.push({ json: { action: 'update_ideas', idea_id: idea.idea_id, status: idea.prev_status || 'pending', restored_at: ts, updated_at: ts } }); reply('Ide ' + idea.idea_id + ' dipulihkan ke ' + (idea.prev_status || 'pending')); }\n}\nelse if (cmd === 'idea_edit') {\n  const nums = parseNums([parts[0] || '']); const n = nums[0];\n  const idea = n ? activeIdeas[n - 1] : null;\n  if (!idea) { reply('Format: /idea_edit 3 topic=...; angle=...; format=carousel'); }\n  else {\n    const rest = parts.slice(1).join(' '); const f = {};\n    rest.split(/[;\\n]/).forEach(function(p){ const idx = p.indexOf('='); if (idx > 0) { const k = p.slice(0, idx).trim().toLowerCase(); const v = p.slice(idx + 1).trim(); f[k] = v; } });\n    if (!Object.keys(f).length && rest) f.topic = rest;\n    const patch = { action: 'update_ideas', idea_id: idea.idea_id, updated_at: ts };\n    if (f.topic !== undefined) patch.topic = f.topic;\n    if (f.angle !== undefined) patch.angle = f.angle;\n    if (f.hook !== undefined) patch.hook = f.hook;\n    if (f.platforms !== undefined) patch.platforms = f.platforms;\n    if (f.format !== undefined) patch.format_hint = f.format;\n    if (f.format_hint !== undefined) patch.format_hint = f.format_hint;\n    out.push({ json: patch });\n    reply('Ide #' + n + ' diperbarui: ' + JSON.stringify(f));\n  }\n}\nelse if (cmd === 'idea_add') {\n  const topic = parts.join(' ').trim();\n  if (!topic) { reply('Format: /idea_add <topik>'); }\n  else { const id = 'IDEA-' + activeWeek + '-M' + String(Date.now()).slice(-4); out.push({ json: { action: 'append_ideas', idea_id: id, week: activeWeek, day: 'Minggu', topic: topic, angle: 'manual', format_hint: 'single', platforms: 'instagram,threads', hook: '', rationale: 'ditambahkan manual', status: 'pending', prev_status: '', admin_note: '', deleted_at: '', delete_reason: '', restored_at: '', created_at: ts, updated_at: ts } }); reply('Ide manual ditambahkan: ' + id + '. Jalankan /idea_acc untuk menjadwalkan.'); }\n}\nelse if (cmd === 'content') {\n  const rows = contents.filter(function(c){ return c.date === today; });\n  if (!rows.length) { reply('Belum ada konten untuk hari ini (' + today + ').'); }\n  else { let t = 'KONTEN ' + today + '\\n\\n'; rows.forEach(function(c){ t += '- ' + c.content_id + ' - ' + c.status + '\\n  ' + clean((c.ig_caption || '').slice(0, 90)) + '\\n'; }); t += '\\nSheet: ' + sheetUrl; reply(t); }\n}\nelse if (cmd === 'content_acc') {\n  const c = findContent(parts[0]);\n  if (!c) { reply('Konten tidak ditemukan. Lihat /content.'); }\n  else if (c.status === 'approved' || c.status === 'queued' || c.status === 'posted') { reply(c.content_id + ' sudah berstatus ' + c.status + '.'); }\n  else if (c.status !== 'pending_approval') { reply(c.content_id + ' berstatus ' + c.status + ', tidak bisa di-ACC.'); }\n  else {\n    const sched = schedules.find(function(s){ return s.content_id === c.content_id || s.date === c.date; });\n    out.push({ json: { action: 'update_content', content_id: c.content_id, status: 'approved', prev_status: c.status, approved_at: ts, updated_at: ts } });\n    if (sched) out.push({ json: { action: 'update_schedule', schedule_id: sched.schedule_id, status: 'approved', approved_at: ts, updated_at: ts } });\n    reply(c.content_id + ' di-ACC.\\nPosting otomatis 10:00. Jika terlewat, jalankan /post-content ' + c.content_id);\n  }\n}\nelse if (cmd === 'content_reject') {\n  const idArg = parts[0]; const reason = parts.slice(1).join(' ') || 'ditolak admin';\n  const c = findContent(idArg);\n  if (!c) { reply('Format: /content_reject CNT-... alasan'); }\n  else {\n    const sched = schedules.find(function(s){ return s.content_id === c.content_id || s.date === c.date; });\n    out.push({ json: { action: 'update_content', content_id: c.content_id, status: 'rejected', prev_status: c.status, delete_reason: reason, deleted_at: ts, updated_at: ts } });\n    if (sched) out.push({ json: { action: 'update_schedule', schedule_id: sched.schedule_id, status: 'skipped', missed_reason: reason, updated_at: ts } });\n    reply(c.content_id + ' ditolak: ' + reason);\n  }\n}\nelse if (cmd === 'content_regen' || cmd === 'content_edit') {\n  const c = findContent(parts[0]);\n  if (!c) { reply('Format: /content_regen CNT-... [ig|threads]'); }\n  else { out.push({ json: { action: 'exec03', content_id: c.content_id, platform: parts[1] || 'all', chatId: chatId } }); reply('Regenerate dimulai untuk ' + c.content_id + '.'); }\n}\nelse if (cmd === 'content_canva') {\n  const c = findContent(parts[0]);\n  if (!c) { reply('Konten tidak ditemukan.'); }\n  else if (!c.canva_edit_urls) { reply('Tidak ada link Canva untuk ' + c.content_id + '. Mode Canva mungkin B/C.'); }\n  else { const urls = String(c.canva_edit_urls).split(',').filter(Boolean); let t = 'Canva ' + c.content_id + '\\n\\n'; urls.forEach(function(u, i){ t += (i + 1) + '. ' + u + '\\n'; }); reply(t); }\n}\nelse if (cmd === 'post_content') {\n  const c = findContent(parts[0]);\n  if (!c) { reply('Konten tidak ditemukan. Lihat /content.'); }\n  else { out.push({ json: { action: 'exec04', content_id: c.content_id, mode: 'now', force: true, chatId: chatId } }); reply('Repost dimulai untuk ' + c.content_id + ' (status sebelumnya: ' + (c.status || '-') + ').'); }\n}\nelse if (cmd === 'schedule_cancel') {\n  const arg = parts[0] || 'today';\n  const sched = arg === 'today' ? schedules.find(function(s){ return s.date === today; }) : schedules.find(function(s){ return String(s.schedule_id) === arg; });\n  if (!sched) { reply('Format: /schedule_cancel <SCH-...|today>'); }\n  else {\n    out.push({ json: { action: 'update_schedule', schedule_id: sched.schedule_id, status: 'skipped', missed_reason: 'dibatalkan admin', updated_at: ts } });\n    if (sched.content_id) out.push({ json: { action: 'update_content', content_id: sched.content_id, status: 'rejected', prev_status: '', delete_reason: 'schedule dibatalkan', deleted_at: ts, updated_at: ts } });\n    reply('Jadwal ' + sched.schedule_id + ' dibatalkan (soft).');\n  }\n}\nelse if (cmd === 'status') {\n  const pending = ideas.filter(function(i){ return i.status === 'pending'; }).length;\n  const schedToday = schedules.filter(function(s){ return s.date === today; });\n  const cnt = {}; contents.filter(function(c){ return c.date === today; }).forEach(function(c){ cnt[c.status] = (cnt[c.status] || 0) + 1; });\n  let t = 'STATUS\\n\\nIde pending: ' + pending + '\\nJadwal hari ini: ' + schedToday.length + '\\n' + schedToday.map(function(s){ return '- ' + s.post_time_ig + ' ' + clean(s.topic) + ' (' + s.status + ')'; }).join('\\n') + '\\n\\nKonten hari ini: ' + JSON.stringify(cnt);\n  reply(t);\n}\nelse if (cmd === 'trash') {\n  const di = ideas.filter(function(i){ return i.status === 'deleted'; }).slice(-10);\n  const dc = contents.filter(function(c){ return c.status === 'rejected'; }).slice(-10);\n  let t = 'TRASH (soft delete)\\n\\nIde: ' + (di.length ? di.map(function(i){ return i.idea_id + ' ' + clean(i.topic); }).join('\\n') : '-') + '\\n\\nKonten: ' + (dc.length ? dc.map(function(c){ return c.content_id + ' ' + c.status; }).join('\\n') : '-');\n  reply(t);\n}\nelse { reply('Perintah tidak dikenal.\\n\\n' + helpText); }\nreturn out.map(function(x){ return { json: x.json }; });"
+        "jsCode": "const u = $('Telegram Trigger').first().json;\nconst msg = u.message || u.channel_post || u;\nconst text = String(msg.text || '').trim();\nconst chatId = msg.chat && msg.chat.id ? String(msg.chat.id) : '';\nconst fromId = msg.from && msg.from.id ? String(msg.from.id) : '';\nconst cfg = {};\n$('Read Config').all().forEach(function(i){ if (i.json.key) cfg[String(i.json.key).trim()] = i.json.value; });\nif (!chatId) { return [{ json: { action: 'noop' } }]; }\nif (cfg.telegram_admin_id && String(cfg.telegram_admin_id) !== fromId) { return [{ json: { action: 'noop' } }]; }\nconst ideas = $('Read Ideas').all().map(function(i){ return i.json; });\nconst briefs = $('Read Briefs').all().map(function(i){ return i.json; });\nconst schedules = $('Read Schedule').all().map(function(i){ return i.json; });\nconst contents = $('Read Content').all().map(function(i){ return i.json; });\nconst ts = new Date().toISOString();\nfunction clean(s){ return String(s == null ? '' : s).replace(/[^\\x20-\\x7E\\n]/g, ' ').split(String.fromCharCode(96)).join('').replace(/[*~]/g, '').replace(/(^|\\n)#{1,6}\\s+/g, '$1').replace(/[ ]+\\n/g, '\\n').replace(/ {2,}/g, ' ').trim(); }\nfunction esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }\nfunction cut(s, n){ s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1).trim() + '...' : s; }\nconst out = [];\nfunction reply(t) { out.push({ json: { action: 'reply', chatId: chatId, text: String(t) } }); }\nconst weeks = Array.from(new Set(ideas.map(function(i){ return i.week; }).filter(Boolean))).sort();\nconst activeWeek = weeks[weeks.length - 1] || '';\nconst helpText = ['<b>PERINTAH</b>','<b>IDE</b>','<code>/ideas</code> daftar ide','<code>/1 2</code> pilih 2 ide','<code>/idebaru</code> ganti semua ide','<code>/regen &lt;IDEA-id&gt; &lt;instruksi&gt;</code>','','<b>BRIEF</b>','<code>/briefs</code>','<code>/acc brief all</code>','<code>/acc &lt;BRF-id&gt; [template-id]</code>','<code>/regen &lt;BRF-id&gt; &lt;instruksi&gt;</code>','','<b>CONTENT</b>','<code>/content</code>','<code>/acc content</code>','<code>/acc &lt;CNT-id&gt; [template-id]</code>','<code>/regen &lt;CNT-id&gt; &lt;instruksi&gt;</code>','','<b>SCHEDULE</b>','<code>/schedules</code>','<code>/acc schedule all</code>','<code>/acc &lt;SCH-id&gt;</code>','<code>/regen &lt;SCH-id&gt; YYYY-MM-DD HH:MM</code>','','<b>UMUM</b>','<code>/templates</code> template Canva','<code>/status</code>','<code>/help</code>'].join('\\n');\nfunction stageMapOf(x){ const m = { idea:'ideas', ideas:'ideas', brief:'briefs', briefs:'briefs', content:'content', konten:'content', schedule:'schedules', schedules:'schedules', jadwal:'schedules' }; return m[String(x||'').toLowerCase()] || ''; }\nfunction stageOf(x){ if (/^IDEA-/i.test(x)) return 'ideas'; if (/^BRF-/i.test(x)) return 'briefs'; if (/^CNT-/i.test(x)) return 'content'; if (/^SCH-/i.test(x)) return 'schedules'; return stageMapOf(x); }\nfunction rowsOf(stage){ return stage === 'ideas' ? ideas : stage === 'briefs' ? briefs : stage === 'content' ? contents : schedules; }\nfunction keyOf(stage){ return stage === 'ideas' ? 'idea_id' : stage === 'briefs' ? 'brief_id' : stage === 'content' ? 'content_id' : 'schedule_id'; }\nfunction pendingOf(stage){ return stage === 'schedules' ? ['scheduled','pending_approval'] : ['pending','pending_approval']; }\nfunction parseTplList(v){ if (v === undefined || v === null || v === '') return []; try { const j = JSON.parse(String(v)); if (Array.isArray(j)) return j.map(function(x){ return String(x).trim(); }).filter(Boolean); } catch (e) {} return String(v).split(/[\\n,]+/).map(function(x){ return String(x).trim(); }).filter(Boolean); }\nlet raw = text.replace(/^\\//, '');\nlet parts = raw.split(/\\s+/).filter(function(x){ return x; });\nlet cmd = (parts.shift() || '').toLowerCase().replace(/-/g, '_');\nconst alias = { bantu:'help', ide:'ideas', idea:'ideas', brief:'briefs', konten:'content', jadwal:'schedules', schedule:'schedules', status:'status' };\ncmd = alias[cmd] || cmd;\nif (/^\\d+$/.test(cmd)) {\n  const dailySelect = Math.max(1, Number(cfg.daily_select_count) || 2);\n  const nums = [Number(cmd)].concat(parts.map(function(p){ return /^\\d+$/.test(p) ? Number(p) : NaN; })).filter(function(n){ return Number.isFinite(n) && n > 0; });\n  const uniq = Array.from(new Set(nums));\n  if (!uniq.length) { reply('Format: /1 2'); }\n  else if (uniq.length > dailySelect) { reply('Maksimal ' + dailySelect + ' ide per hari. Contoh: /1 2'); }\n  else {\n    let snap = [];\n    try { snap = JSON.parse(cfg.idea_daily_order || '[]'); } catch (e) { snap = []; }\n    const pending = ideas.filter(function(i){ return String(i.status) === 'pending'; }).sort(function(a,b){ return String(a.created_at || '').localeCompare(String(b.created_at || '')) || String(a.idea_id || '').localeCompare(String(b.idea_id || '')); });\n    const pendingIds = pending.map(function(i){ return i.idea_id; });\n    const order = [];\n    if (Array.isArray(snap)) snap.forEach(function(id){ if (pendingIds.indexOf(id) >= 0 && order.indexOf(id) < 0) order.push(id); });\n    pendingIds.forEach(function(id){ if (order.indexOf(id) < 0) order.push(id); });\n    const selected = [];\n    uniq.forEach(function(n){ const id = order[n - 1]; const idea = ideas.find(function(i){ return String(i.idea_id) === String(id); }); if (idea && String(idea.status) === 'pending' && selected.indexOf(idea.idea_id) < 0) selected.push(idea.idea_id); });\n    if (!selected.length) { reply('Pilihan tidak valid. Lihat /ideas.'); }\n    else {\n      selected.forEach(function(id){ const idea = ideas.find(function(i){ return String(i.idea_id) === String(id); }); out.push({ json: { action: 'update_ideas', idea_id: id, status: 'selected', prev_status: idea ? idea.status : 'pending', approved_at: ts, updated_at: ts } }); });\n      out.push({ json: { action: 'exec_brief', idea_ids: selected, chatId: chatId } });\n      reply('Terpilih ' + selected.length + ' ide. Brief sedang dibuat.');\n    }\n  }\n}\nelse if (cmd === 'idebaru' || cmd === 'regenide' || cmd === 'ide_baru') {\n  const pending = ideas.filter(function(i){ return String(i.status) === 'pending'; });\n  pending.forEach(function(r){ out.push({ json: { action: 'update_ideas', idea_id: r.idea_id, status: 'superseded', prev_status: r.status, updated_at: ts } }); });\n  out.push({ json: { action: 'exec_idea', chatId: chatId } });\n  reply('Generate ' + (Number(cfg.idea_pool_size) || 10) + ' ide baru dijalankan. ' + pending.length + ' ide lama diganti.');\n}\nelse if (cmd === 'help' || cmd === 'start') { reply(helpText); }\nelse if (cmd === 'ideas') {\n  let snap = []; try { snap = JSON.parse(cfg.idea_daily_order || '[]'); } catch (e) { snap = []; }\n  let pending = ideas.filter(function(i){ return String(i.status) === 'pending'; }).sort(function(a,b){ return String(a.created_at || '').localeCompare(String(b.created_at || '')) || String(a.idea_id || '').localeCompare(String(b.idea_id || '')); });\n  const ids = pending.map(function(i){ return i.idea_id; });\n  let order = [];\n  if (Array.isArray(snap)) snap.forEach(function(id){ if (ids.indexOf(id) >= 0 && order.indexOf(id) < 0) order.push(id); });\n  ids.forEach(function(id){ if (order.indexOf(id) < 0) order.push(id); });\n  let rows = order.map(function(id){ return ideas.find(function(i){ return String(i.idea_id) === String(id); }); }).filter(Boolean);\n  if (!rows.length) { reply('Belum ada ide pending. Ketik <code>/idebaru</code>.'); } else { let t = '<b>IDE PENDING</b>\\n'; rows.forEach(function(r,i){ t += '<b>' + (i+1) + '.</b> ' + esc(clean(r.topic)) + '\\n   ' + esc(clean(r.angle)) + ' | ' + esc(r.format_hint || '') + '\\n'; }); t += '\\n<b>Pilih 2</b> <code>/1 2</code>'; t += '\\n<b>Ganti semua</b> <code>/idebaru</code>'; t += '\\nSemua perintah: /help'; reply(t); }\n}\nelse if (cmd === 'briefs') {\n  const rows = briefs.slice().sort(function(a,b){ return String(a.date).localeCompare(String(b.date)); });\n  if (!rows.length) { reply('Belum ada brief.'); } else { let t = '<b>BRIEF</b>\\n'; rows.forEach(function(r){ t += '<code>' + esc(r.brief_id || '') + '</code> ' + esc(clean(r.topic)) + ' [' + esc(r.status) + ']\\n'; }); t += '\\n<code>/acc brief all</code>'; t += '\\nSemua perintah: /help'; reply(t); }\n}\nelse if (cmd === 'content') {\n  const rows = contents.slice().sort(function(a,b){ return String(a.content_id).localeCompare(String(b.content_id)); });\n  if (!rows.length) { reply('Belum ada content.'); } else { let t = '<b>CONTENT</b>\\n'; rows.forEach(function(r){ t += '<code>' + esc(r.content_id || '') + '</code> ' + esc(r.format || '') + ' [' + esc(r.status) + ']\\n'; }); t += '\\n<code>/acc content</code>'; t += '\\nSemua perintah: /help'; reply(t); }\n}\nelse if (cmd === 'schedules') {\n  const rows = schedules.slice().sort(function(a,b){ return String(a.date).localeCompare(String(b.date)); });\n  if (!rows.length) { reply('Belum ada jadwal.'); } else { let t = '<b>JADWAL</b>\\n'; rows.forEach(function(r){ t += '<code>' + esc(r.schedule_id || '') + '</code> ' + esc(r.date || '') + ' ' + esc(r.post_time_ig || '') + ' [' + esc(r.status) + ']\\n'; }); t += '\\n<code>/acc schedule all</code>'; t += '\\nSemua perintah: /help'; reply(t); }\n}\nelse if (cmd === 'status') {\n  let t = '<b>STATUS</b>\\n';\n  t += 'Ide pending: ' + ideas.filter(function(i){ return i.status === 'pending'; }).length + '\\n';\n  t += 'Brief pending: ' + briefs.filter(function(b){ return b.status === 'pending_approval'; }).length + '\\n';\n  t += 'Content pending: ' + contents.filter(function(c){ return c.status === 'pending_approval'; }).length + '\\n';\n  t += 'Jadwal pending: ' + schedules.filter(function(s){ return s.status === 'scheduled' || s.status === 'pending_approval'; }).length + '\\n';\n  t += '\\nSemua perintah: /help';\n  reply(t);\n}\nelse if (cmd === 'templates' || cmd === 'template') {\n  const single = parseTplList(cfg.canva_brand_template_single_ids || cfg.canva_brand_template_single_id || cfg.canva_template_single_id);\n  const carousel = parseTplList(cfg.canva_brand_template_carousel_ids || cfg.canva_brand_template_carousel_id || cfg.canva_template_carousel_id);\n  let t = '<b>TEMPLATE CANVA</b>\\n<b>Single</b>\\n' + (single.length ? single.map(function(x){ return '<code>' + esc(x) + '</code>'; }).join('\\n') : '(kosong)') + '\\n<b>Carousel</b>\\n' + (carousel.length ? carousel.map(function(x){ return '<code>' + esc(x) + '</code>'; }).join('\\n') : '(kosong)');\n  t += '\\n\\nPakai: <code>/acc &lt;BRF/CNT-id&gt; &lt;template-id&gt;</code>';\n  reply(t);\n}\nelse if (cmd === 'acc') {\n  const a = (parts[0] || '').trim();\n  const tplArg = /^(BRF|CNT)-/i.test(a) ? String(parts[1] || '').trim() : '';\n  const stage = stageOf(a);\n  if (stage === 'ideas') { reply('Pilih ide dengan /1 2, bukan /acc.'); }\n  else if (!stage) { reply('Format: <code>/acc &lt;brief all|content|schedule|ID&gt; [template-id]</code>'); }\n  else if (tplArg && stage !== 'briefs' && stage !== 'content') { reply('Template hanya untuk /acc &lt;BRF-id&gt; atau &lt;CNT-id&gt;.'); }\n  else {\n    const isId = /^(IDEA|BRF|CNT|SCH)-/i.test(a);\n    const rows = rowsOf(stage); const key = keyOf(stage); const pend = pendingOf(stage);\n    function fmtOfRow(r){ let f = String((r && r.format) || '').toLowerCase(); try { const b = JSON.parse((r && r.brief_json) || '{}'); if (b && b.format) f = String(b.format).toLowerCase(); } catch (e) {} return f === 'carousel' ? 'carousel' : (f === 'thread' ? 'thread' : 'single'); }\n    function tplList(fmt){ const raw = fmt === 'carousel' ? (cfg.canva_brand_template_carousel_ids || cfg.canva_brand_template_carousel_id || cfg.canva_template_carousel_id || '') : (cfg.canva_brand_template_single_ids || cfg.canva_brand_template_single_id || cfg.canva_template_single_id || ''); return parseTplList(raw); }\n    function tplOk(fmt){ return !tplArg || tplList(fmt).indexOf(tplArg) >= 0; }\n    if (tplArg && stage === 'content') {\n      const r = rows.find(function(x){ return String(x[key]) === a; });\n      if (!r) { reply('Content ' + a + ' tidak ditemukan.'); }\n      else {\n        const fmt = fmtOfRow(r);\n        if (fmt === 'thread') { reply('Thread tidak memakai template Canva.'); }\n        else if (!tplOk(fmt)) { reply('Template tidak ada di daftar ' + fmt + '. Ketik /templates.'); }\n        else { out.push({ json: { action: 'exec_content', content_id: a, template_id: tplArg, design_only: true, chatId: chatId } }); reply('Desain ' + a + ' diperbarui dengan template <code>' + esc(tplArg) + '</code>. Review lalu <code>/acc ' + esc(a) + '</code>.'); }\n      }\n    }\n    else if (tplArg && stage === 'briefs') {\n      const r = rows.find(function(x){ return String(x[key]) === a; });\n      if (!r) { reply('Brief ' + a + ' tidak ditemukan.'); }\n      else if (pend.indexOf(String(r.status)) < 0) { reply('Brief ' + a + ' statusnya ' + r.status + ', bukan pending.'); }\n      else {\n        const fmt = fmtOfRow(r);\n        if (fmt === 'thread') { reply('Thread tidak memakai template Canva.'); }\n        else if (!tplOk(fmt)) { reply('Template tidak ada di daftar ' + fmt + '. Ketik /templates.'); }\n        else { out.push({ json: { action: 'update_briefs', brief_id: r.brief_id, prev_status: r.status, status: 'approved', approved_at: ts, updated_at: ts } }); out.push({ json: { action: 'exec_content', brief_id: r.brief_id, template_id: tplArg, chatId: chatId } }); reply('ACC brief ' + a + ' + generate content dengan template <code>' + esc(tplArg) + '</code>.'); }\n      }\n    }\n    else {\n      let chosen = isId ? rows.filter(function(r){ return String(r[key]) === a; }) : rows.filter(function(r){ return pend.indexOf(String(r.status)) >= 0; });\n      chosen = chosen.filter(function(r){ return pend.indexOf(String(r.status)) >= 0; });\n      const blocked = [];\n      if (stage === 'content') {\n        chosen = chosen.filter(function(r){\n          let f = String(r.format || '').toLowerCase();\n          try { const b = JSON.parse(r.brief_json || '{}'); if (b && b.format) f = String(b.format).toLowerCase(); } catch (e) {}\n          if (f === 'thread') {\n            let th = []; try { th = JSON.parse(r.threads_json || '[]'); } catch (e) {}\n            if (!Array.isArray(th) || !th.length) { blocked.push(String(r.content_id || '') + ' (thread kosong)'); return false; }\n            return true;\n          }\n          if (!String(r.canva_design_ids || '')) { blocked.push(String(r.content_id || '') + ' (media Canva kosong)'); return false; }\n          if (String(r.error || '')) { blocked.push(String(r.content_id || '') + ' (error: ' + String(r.error).slice(0, 60) + ')'); return false; }\n          return true;\n        });\n      }\n      if (!chosen.length) { let m = 'Tidak ada item pending untuk di-ACC di tahap ' + stage + '.'; if (blocked.length) m += '\\nDiblokir: ' + blocked.join('; '); reply(m); }\n      else {\n        chosen.forEach(function(r){\n          const patch = { action: 'update_' + stage, prev_status: r.status, status: 'approved', approved_at: ts, updated_at: ts };\n          patch[key] = r[key];\n          if (stage === 'content') patch.canva_template_id = r.canva_template_id || '';\n          out.push({ json: patch });\n        });\n        const ids = chosen.map(function(r){ return r[key]; });\n        let note = '<b>ACC ' + chosen.length + ' item tahap ' + stage + '.</b>\\n';\n        if (blocked.length) note += 'Diblokir: ' + blocked.join('; ') + '\\n';\n        if (stage === 'briefs') {\n          const maxC = Math.max(1, Number(cfg.max_content_per_day) || 2);\n          const take = ids.slice(0, maxC);\n          take.forEach(function(id){ out.push({ json: { action: 'exec_content', brief_id: id, chatId: chatId } }); });\n          note += 'Content generator dijalankan (' + take.length + ').';\n          if (ids.length > take.length) note += ' Dibatasi ' + maxC + '/hari; ' + (ids.length - take.length) + ' brief menunggu.';\n        } else if (stage === 'content') { out.push({ json: { action: 'exec_schedule', content_ids: ids, chatId: chatId } }); note += 'Schedule generator dijalankan.'; }\n        else { note += 'Jadwal siap diposting otomatis.'; }\n        note += '\\nSemua perintah: /help';\n        reply(note);\n      }\n    }\n  }\n}\nelse if (cmd === 'regen') {\n  const id = (parts[0] || '').trim();\n  const instruction = parts.slice(1).join(' ').trim();\n  const stage = stageOf(id);\n  if (!stage || !/^(IDEA|BRF|CNT|SCH)-/i.test(id)) { reply('Format: /regen <ID> <instruksi>'); }\n  else if (stage === 'ideas') { out.push({ json: { action: 'exec_idea', idea_id: id, instruction: instruction, chatId: chatId } }); reply('Regen ide ' + id + ' dijalankan.'); }\n  else if (stage === 'briefs') { out.push({ json: { action: 'exec_brief', brief_id: id, instruction: instruction, chatId: chatId } }); reply('Regen brief ' + id + ' dijalankan.'); }\n  else if (stage === 'content') { out.push({ json: { action: 'exec_content', content_id: id, instruction: instruction, chatId: chatId } }); reply('Regen content ' + id + ' dijalankan.'); }\n  else {\n    const s = schedules.find(function(x){ return String(x.schedule_id) === id; });\n    if (!s) { reply('Jadwal ' + id + ' tidak ditemukan.'); }\n    else {\n      const dm = instruction.match(/(\\d{4}-\\d{2}-\\d{2})/);\n      const tm = instruction.match(/(\\d{1,2}:\\d{2})/);\n      const date = dm ? dm[1] : (s.date || '');\n      const time = tm ? tm[1] : (s.post_time_ig || '10:00');\n      out.push({ json: { action: 'update_schedules', schedule_id: id, date: date, post_time_ig: time, post_time_threads: time, publish_at: date + 'T' + time + ':00+07:00', status: 'scheduled', approved_at: '', prev_status: s.status, updated_at: ts } });\n      reply('Jadwal ' + id + ' diubah ke ' + date + ' ' + time + ' (perlu ACC ulang).');\n    }\n  }\n}\nelse { reply('Perintah tidak dikenal.\\n\\n' + helpText); }\nreturn out.map(function(x){ return { json: x.json }; });"
       }
     },
     {
@@ -147,7 +161,7 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3,
       "position": [
-        1540,
+        1760,
         0
       ],
       "parameters": {
@@ -213,7 +227,7 @@
                   {
                     "id": "r2",
                     "leftValue": "={{ $json.action }}",
-                    "rightValue": "append_ideas",
+                    "rightValue": "update_briefs",
                     "operator": {
                       "type": "string",
                       "operation": "equals"
@@ -223,7 +237,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "append_ideas"
+              "outputKey": "update_briefs"
             },
             {
               "conditions": {
@@ -236,54 +250,6 @@
                 "conditions": [
                   {
                     "id": "r3",
-                    "leftValue": "={{ $json.action }}",
-                    "rightValue": "append_schedule",
-                    "operator": {
-                      "type": "string",
-                      "operation": "equals"
-                    }
-                  }
-                ],
-                "combinator": "and"
-              },
-              "renameOutput": true,
-              "outputKey": "append_schedule"
-            },
-            {
-              "conditions": {
-                "options": {
-                  "caseSensitive": true,
-                  "leftValue": "",
-                  "typeValidation": "strict",
-                  "version": 2
-                },
-                "conditions": [
-                  {
-                    "id": "r4",
-                    "leftValue": "={{ $json.action }}",
-                    "rightValue": "update_schedule",
-                    "operator": {
-                      "type": "string",
-                      "operation": "equals"
-                    }
-                  }
-                ],
-                "combinator": "and"
-              },
-              "renameOutput": true,
-              "outputKey": "update_schedule"
-            },
-            {
-              "conditions": {
-                "options": {
-                  "caseSensitive": true,
-                  "leftValue": "",
-                  "typeValidation": "strict",
-                  "version": 2
-                },
-                "conditions": [
-                  {
-                    "id": "r5",
                     "leftValue": "={{ $json.action }}",
                     "rightValue": "update_content",
                     "operator": {
@@ -307,9 +273,9 @@
                 },
                 "conditions": [
                   {
-                    "id": "r6",
+                    "id": "r4",
                     "leftValue": "={{ $json.action }}",
-                    "rightValue": "exec03",
+                    "rightValue": "update_schedules",
                     "operator": {
                       "type": "string",
                       "operation": "equals"
@@ -319,7 +285,55 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "exec03"
+              "outputKey": "update_schedules"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "r5",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "exec_idea",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "exec_idea"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "r6",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "exec_brief",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "exec_brief"
             },
             {
               "conditions": {
@@ -333,7 +347,7 @@
                   {
                     "id": "r7",
                     "leftValue": "={{ $json.action }}",
-                    "rightValue": "exec04",
+                    "rightValue": "exec_content",
                     "operator": {
                       "type": "string",
                       "operation": "equals"
@@ -343,7 +357,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "exec04"
+              "outputKey": "exec_content"
             },
             {
               "conditions": {
@@ -356,6 +370,30 @@
                 "conditions": [
                   {
                     "id": "r8",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "exec_schedule",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "exec_schedule"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "r9",
                     "leftValue": "={{ $json.action }}",
                     "rightValue": "noop",
                     "operator": {
@@ -380,11 +418,11 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1760,
-        -300
+        1980,
+        -400
       ],
       "parameters": {
-        "jsCode": "const allowed = ['idea_id','week','day','topic','angle','format_hint','platforms','hook','rationale','status','prev_status','admin_note','deleted_at','delete_reason','restored_at','created_at','updated_at'];\nreturn $input.all().map(function(i){ const o = {}; allowed.forEach(function(k){ if (i.json[k] !== undefined) o[k] = i.json[k]; }); return { json: o }; });"
+        "jsCode": "const allowed = ['idea_id','week','day','topic','angle','format_hint','platforms','hook','rationale','status','prev_status','admin_note','deleted_at','delete_reason','restored_at','approved_at','created_at','updated_at'];\nreturn $input.all().map(function(i){ const o = {}; allowed.forEach(function(k){ if (i.json[k] !== undefined) o[k] = i.json[k]; }); return { json: o }; });"
       }
     },
     {
@@ -393,8 +431,8 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        1980,
-        -300
+        2200,
+        -400
       ],
       "parameters": {
         "operation": "appendOrUpdate",
@@ -426,26 +464,26 @@
       }
     },
     {
-      "id": "n_cia",
-      "name": "Clean Ideas Append",
+      "id": "n_cb",
+      "name": "Clean Briefs",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1760,
-        -100
+        1980,
+        -240
       ],
       "parameters": {
-        "jsCode": "const allowed = ['idea_id','week','day','topic','angle','format_hint','platforms','hook','rationale','status','prev_status','admin_note','deleted_at','delete_reason','restored_at','created_at','updated_at'];\nreturn $input.all().map(function(i){ const o = {}; allowed.forEach(function(k){ if (i.json[k] !== undefined) o[k] = i.json[k]; }); return { json: o }; });"
+        "jsCode": "const allowed = ['brief_id','week','day','date','idea_id','topic','angle','format','platforms','brief_json','status','prev_status','approved_at','created_at','updated_at'];\nreturn $input.all().map(function(i){ const o = {}; allowed.forEach(function(k){ if (i.json[k] !== undefined) o[k] = i.json[k]; }); return { json: o }; });"
       }
     },
     {
-      "id": "n_ai",
-      "name": "Upsert Ideas",
+      "id": "n_ub",
+      "name": "Update Briefs",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        1980,
-        -100
+        2200,
+        -240
       ],
       "parameters": {
         "operation": "appendOrUpdate",
@@ -457,116 +495,14 @@
         "sheetName": {
           "__rl": true,
           "mode": "name",
-          "value": "Ideas"
+          "value": "Briefs"
         },
         "columns": {
           "mappingMode": "autoMapInputData",
           "value": {},
           "schema": [],
           "matchingColumns": [
-            "idea_id"
-          ]
-        },
-        "options": {}
-      },
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "2e88CChbWkj7F5rM",
-          "name": "Google Sheets account"
-        }
-      }
-    },
-    {
-      "id": "n_cs",
-      "name": "Clean Schedule",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        1760,
-        100
-      ],
-      "parameters": {
-        "jsCode": "const allowed = ['schedule_id','week','date','day','idea_id','topic','angle','format_plan','platforms','post_time_ig','post_time_threads','status','content_id','postiz_group_id','approved_at','publish_at','posted_at','reminder_sent','missed_reason','notes','created_at','updated_at'];\nreturn $input.all().map(function(i){ const o = {}; allowed.forEach(function(k){ if (i.json[k] !== undefined) o[k] = i.json[k]; }); return { json: o }; });"
-      }
-    },
-    {
-      "id": "n_as",
-      "name": "Upsert Schedule",
-      "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.7,
-      "position": [
-        1980,
-        100
-      ],
-      "parameters": {
-        "operation": "appendOrUpdate",
-        "documentId": {
-          "__rl": true,
-          "mode": "id",
-          "value": "1qtLGya59BnofBcmxJPTbU9MtL-ahvYNd6K6pyXl5DZs"
-        },
-        "sheetName": {
-          "__rl": true,
-          "mode": "name",
-          "value": "Schedule"
-        },
-        "columns": {
-          "mappingMode": "autoMapInputData",
-          "value": {},
-          "schema": [],
-          "matchingColumns": [
-            "schedule_id"
-          ]
-        },
-        "options": {}
-      },
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "2e88CChbWkj7F5rM",
-          "name": "Google Sheets account"
-        }
-      }
-    },
-    {
-      "id": "n_cs2",
-      "name": "Clean Schedule Update",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        1760,
-        300
-      ],
-      "parameters": {
-        "jsCode": "const allowed = ['schedule_id','week','date','day','idea_id','topic','angle','format_plan','platforms','post_time_ig','post_time_threads','status','content_id','postiz_group_id','approved_at','publish_at','posted_at','reminder_sent','missed_reason','notes','created_at','updated_at'];\nreturn $input.all().map(function(i){ const o = {}; allowed.forEach(function(k){ if (i.json[k] !== undefined) o[k] = i.json[k]; }); return { json: o }; });"
-      }
-    },
-    {
-      "id": "n_us",
-      "name": "Update Schedule",
-      "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.7,
-      "position": [
-        1980,
-        300
-      ],
-      "parameters": {
-        "operation": "appendOrUpdate",
-        "documentId": {
-          "__rl": true,
-          "mode": "id",
-          "value": "1qtLGya59BnofBcmxJPTbU9MtL-ahvYNd6K6pyXl5DZs"
-        },
-        "sheetName": {
-          "__rl": true,
-          "mode": "name",
-          "value": "Schedule"
-        },
-        "columns": {
-          "mappingMode": "autoMapInputData",
-          "value": {},
-          "schema": [],
-          "matchingColumns": [
-            "schedule_id"
+            "brief_id"
           ]
         },
         "options": {}
@@ -584,11 +520,11 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1760,
-        500
+        1980,
+        -80
       ],
       "parameters": {
-        "jsCode": "const allowed = ['content_id','date','idea_id','format','platforms','brief_json','ig_caption','ig_slides_json','threads_json','canva_design_ids','canva_edit_urls','media_json','status','prev_status','approved_at','postiz_post_ids','postiz_group_id','posted_at','error','deleted_at','delete_reason','restored_at','created_at','updated_at'];\nreturn $input.all().map(function(i){ const o = {}; allowed.forEach(function(k){ if (i.json[k] !== undefined) o[k] = i.json[k]; }); return { json: o }; });"
+        "jsCode": "const allowed = ['content_id','date','idea_id','format','platforms','brief_json','ig_caption','ig_slides_json','threads_json','canva_design_ids','canva_edit_urls','canva_template_id','media_json','status','prev_status','approved_at','postiz_post_ids','postiz_group_id','posted_at','error','deleted_at','delete_reason','restored_at','created_at','updated_at'];\nreturn $input.all().map(function(i){ const o = {}; allowed.forEach(function(k){ if (i.json[k] !== undefined) o[k] = i.json[k]; }); return { json: o }; });"
       }
     },
     {
@@ -597,8 +533,8 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        1980,
-        500
+        2200,
+        -80
       ],
       "parameters": {
         "operation": "appendOrUpdate",
@@ -630,22 +566,73 @@
       }
     },
     {
-      "id": "n_e3",
-      "name": "Exec 03 Content",
+      "id": "n_cs",
+      "name": "Clean Schedule",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        80
+      ],
+      "parameters": {
+        "jsCode": "const allowed = ['schedule_id','week','date','day','idea_id','topic','angle','format_plan','platforms','post_time_ig','post_time_threads','status','content_id','postiz_group_id','approved_at','publish_at','posted_at','reminder_sent','missed_reason','notes','created_at','updated_at'];\nreturn $input.all().map(function(i){ const o = {}; allowed.forEach(function(k){ if (i.json[k] !== undefined) o[k] = i.json[k]; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_us",
+      "name": "Update Schedule",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2200,
+        80
+      ],
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1qtLGya59BnofBcmxJPTbU9MtL-ahvYNd6K6pyXl5DZs"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Schedule"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "schema": [],
+          "matchingColumns": [
+            "schedule_id"
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2e88CChbWkj7F5rM",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "n_ei",
+      "name": "Exec Idea",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1760,
-        700
+        1980,
+        240
       ],
       "parameters": {
         "source": "database",
         "workflowId": {
           "__rl": true,
           "mode": "list",
-          "value": "NRfIUJBFVcXy5a98",
-          "cachedResultName": "03 - Daily Content Generator",
-          "cachedResultUrl": "/workflow/NRfIUJBFVcXy5a98"
+          "value": "BUvFpok3AecmC2Ql",
+          "cachedResultName": "01 - Weekly Idea Generator",
+          "cachedResultUrl": "/workflow/BUvFpok3AecmC2Ql"
         },
         "mode": "once",
         "options": {
@@ -654,22 +641,70 @@
       }
     },
     {
-      "id": "n_e4",
-      "name": "Exec 04 Post",
+      "id": "n_eb",
+      "name": "Exec Brief",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1980,
-        700
+        2200,
+        240
       ],
       "parameters": {
         "source": "database",
         "workflowId": {
           "__rl": true,
           "mode": "list",
-          "value": "jTMEgEM7YXY0pR8R",
-          "cachedResultName": "04 - Canva Postiz Publisher",
-          "cachedResultUrl": "/workflow/jTMEgEM7YXY0pR8R"
+          "value": "F6R6FxKklEWHr5Tz",
+          "cachedResultName": "03 - Brief Generator",
+          "cachedResultUrl": "/workflow/F6R6FxKklEWHr5Tz"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      }
+    },
+    {
+      "id": "n_ec",
+      "name": "Exec Content",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2420,
+        240
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "NRfIUJBFVcXy5a98",
+          "cachedResultName": "04 - Content Generator",
+          "cachedResultUrl": "/workflow/NRfIUJBFVcXy5a98"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      }
+    },
+    {
+      "id": "n_es",
+      "name": "Exec Schedule",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2640,
+        240
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "tz8zZiSOK0zdx4r6",
+          "cachedResultName": "05 - Schedule Generator",
+          "cachedResultUrl": "/workflow/tz8zZiSOK0zdx4r6"
         },
         "mode": "once",
         "options": {
@@ -683,8 +718,8 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        1760,
-        900
+        1980,
+        420
       ],
       "parameters": {
         "resource": "message",
@@ -701,7 +736,10 @@
           "id": "Z0cUAyunIqDTMyIS",
           "name": "Telegram account"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
     },
     {
       "id": "n_noop",
@@ -709,8 +747,8 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1760,
-        1100
+        1980,
+        600
       ],
       "parameters": {}
     }
@@ -761,6 +799,17 @@
       ]
     },
     "Read Ideas": {
+      "main": [
+        [
+          {
+            "node": "Read Briefs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Briefs": {
       "main": [
         [
           {
@@ -822,21 +871,7 @@
         ],
         [
           {
-            "node": "Clean Ideas Append",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Clean Schedule",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Clean Schedule Update",
+            "node": "Clean Briefs",
             "type": "main",
             "index": 0
           }
@@ -850,14 +885,35 @@
         ],
         [
           {
-            "node": "Exec 03 Content",
+            "node": "Clean Schedule",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Exec 04 Post",
+            "node": "Exec Idea",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Exec Brief",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Exec Content",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Exec Schedule",
             "type": "main",
             "index": 0
           }
@@ -882,33 +938,11 @@
         ]
       ]
     },
-    "Clean Ideas Append": {
+    "Clean Briefs": {
       "main": [
         [
           {
-            "node": "Upsert Ideas",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Clean Schedule": {
-      "main": [
-        [
-          {
-            "node": "Upsert Schedule",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Clean Schedule Update": {
-      "main": [
-        [
-          {
-            "node": "Update Schedule",
+            "node": "Update Briefs",
             "type": "main",
             "index": 0
           }
@@ -920,6 +954,17 @@
         [
           {
             "node": "Update Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean Schedule": {
+      "main": [
+        [
+          {
+            "node": "Update Schedule",
             "type": "main",
             "index": 0
           }

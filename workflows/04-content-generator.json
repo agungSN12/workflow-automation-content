@@ -1,0 +1,864 @@
+{
+  "name": "04 - Content Generator",
+  "nodes": [
+    {
+      "id": "n_ewt",
+      "name": "Execute Workflow Trigger",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -40,
+        0
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "n_manual",
+      "name": "Manual Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        200
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "n_set",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        180,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "spreadsheetId",
+              "value": "1qtLGya59BnofBcmxJPTbU9MtL-ahvYNd6K6pyXl5DZs",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n_sheets",
+      "name": "Read Sheets",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        400,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://sheets.googleapis.com/v4/spreadsheets/{{ $json.spreadsheetId }}/values:batchGet?ranges=Config!A%3AZ&ranges=Briefs!A%3AZ&ranges=Content!A%3AZ&ranges=Guidelines!A%3AZ&ranges=Insights!A%3AZ",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api"
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2e88CChbWkj7F5rM",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "n_cfg",
+      "name": "Read Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        620,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const api = $('Read Sheets').first().json;\nconst vr = (api.valueRanges || []).find(function(v){ return String(v.range || '').indexOf('Config!') === 0; });\nconst values = (vr && vr.values) || [];\nif (values.length < 2) { return [{ json: {} }]; }\nconst headers = values[0];\nreturn values.slice(1).map(function(r){ const o = {}; headers.forEach(function(h, i){ o[h] = r[i] !== undefined ? r[i] : ''; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_briefs",
+      "name": "Read Briefs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        620,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const api = $('Read Sheets').first().json;\nconst vr = (api.valueRanges || []).find(function(v){ return String(v.range || '').indexOf('Briefs!') === 0; });\nconst values = (vr && vr.values) || [];\nif (values.length < 2) { return [{ json: {} }]; }\nconst headers = values[0];\nreturn values.slice(1).map(function(r){ const o = {}; headers.forEach(function(h, i){ o[h] = r[i] !== undefined ? r[i] : ''; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_content",
+      "name": "Read Content",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        840,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const api = $('Read Sheets').first().json;\nconst vr = (api.valueRanges || []).find(function(v){ return String(v.range || '').indexOf('Content!') === 0; });\nconst values = (vr && vr.values) || [];\nif (values.length < 2) { return [{ json: {} }]; }\nconst headers = values[0];\nreturn values.slice(1).map(function(r){ const o = {}; headers.forEach(function(h, i){ o[h] = r[i] !== undefined ? r[i] : ''; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_guide",
+      "name": "Read Guidelines",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1060,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const api = $('Read Sheets').first().json;\nconst vr = (api.valueRanges || []).find(function(v){ return String(v.range || '').indexOf('Guidelines!') === 0; });\nconst values = (vr && vr.values) || [];\nif (values.length < 2) { return [{ json: {} }]; }\nconst headers = values[0];\nreturn values.slice(1).map(function(r){ const o = {}; headers.forEach(function(h, i){ o[h] = r[i] !== undefined ? r[i] : ''; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_ins",
+      "name": "Read Insights",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const api = $('Read Sheets').first().json;\nconst vr = (api.valueRanges || []).find(function(v){ return String(v.range || '').indexOf('Insights!') === 0; });\nconst values = (vr && vr.values) || [];\nif (values.length < 2) { return [{ json: {} }]; }\nconst headers = values[0];\nreturn values.slice(1).map(function(r){ const o = {}; headers.forEach(function(h, i){ o[h] = r[i] !== undefined ? r[i] : ''; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_pick",
+      "name": "Pick Targets",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1500,
+        0
+      ],
+      "parameters": {
+        "jsCode": "\nconst PRODUCT_KNOWLEDGE = \"MAJOLIO adalah satu sistem bisnis terhubung untuk bisnis jasa berbasis proyek.\\nAlur: Sales -> Projects -> Finance -> Books -> Reports.\\nJanji inti: deal menang jadi proyek, milestone proyek jadi invoice, pembayaran jadi jurnal, laporan membaca ledger yang sama. Tidak ada input ulang antar modul.\\n\\nKEMAMPUAN TERDOKUMENTASI (jangan mengarang di luar ini):\\n- Sales: pipeline lead -> follow_up -> quotation -> negotiation -> won/lost; client, contact, activity.\\n- Deal menang bisa otomatis membuat proyek terhubung klien dengan Phase 1.\\n- Quotation: line items, pajak, diskon, payment terms, e-signature, link publik tanpa login, quote lain auto-decline saat satu diterima.\\n- Project: phase, task, milestone, dependency, komentar, attachment, budget vs actual, timeline publik tanpa login.\\n- Invoice: dari milestone atau quotation accepted, PPN, PPh withholding, partial payment, reversal, link publik dan PDF.\\n- Expense: direct atau indirect, vendor, kategori, pajak, attachment, link ke budget item; vendor aging.\\n- Other income, cash account, transfer, dan cash flow forecast.\\n- Accounting: chart of accounts, jurnal otomatis dari invoice/payment/expense/other income/asset/manual entry, manual entry draft/publish/reverse, aset dan depresiasi, period lock, audit log.\\n- Profitabilitas per proyek dari ledger; overhead allocation; 11 laporan (P&L, balance sheet, cash flow statement, GL, cash flow forecast, profitability breakdown, profitability projection, WIP unbilled, invoice aging, tax summary, vendor aging); share publik dan PDF.\\n- Tim: multi-organisasi, 5 role template (Owner, Manager, Member, Sales, Finance), permission per fitur dengan visibility own/team/all, privilege ceiling, invite, onboarding, audit.\\n- UI modern, dark mode, state loading/empty/error, bilingual EN/ID; paket Starter/Growth/Pro dengan trial 14 hari Pro.\\n\\n7 PILLAR PESAN:\\n1. Satu sistem terhubung, nol input ulang.\\n2. Uang dibangun di dalamnya, bukan task board dengan billing tempelan.\\n3. Akuntansi terjadi otomatis sebagai efek dari kerja nyata.\\n4. Profit dan kas terlihat saat masih bisa bertindak, bersumber dari ledger.\\n5. Pengalaman klien lebih baik tanpa kerja ekstra lewat link publik.\\n6. Kontrol tanpa friksi lewat role, permission, visibility, dan audit.\\n7. Cocok dengan cara bisnis proyek benar-benar berjalan: deal, phase, milestone, budget, termin.\";\nconst GROUNDING_RULES = \"ATURAN GROUNDING IDE DAN BRIEF:\\n- Setiap ide atau brief WAJIB berangkat dari SATU baris FIELD PROBLEM MAP dan menyebut alur/bagian -nya.\\n- audience_pain WAJIB menyebut momen operasional spesifik: siapa mengerjakan apa, apa yang diketik ulang, ditebak, atau terlewat. Bukan keluhan umum.\\n- product_proof HANYA dari KEMAMPUAN TERDOKUMENTASI. Dilarang mengarang fitur, angka, studi kasus, atau testimoni.\\n- Satu ide sama dengan satu masalah dan satu pillar utama. Dilarang ide generik tanpa alur atau fitur MAJOLIO yang konkret.\\n- Bahasa Indonesia, edukatif dan consultative, tanpa hype, tanpa em-dash, tanpa emoji.\";\nconst IG_CONTENT_GUIDE = \"PANDUAN KONTEN INSTAGRAM (arah suara dan isi, bukan format output):\\n- Peran: content strategist Instagram yang edukatif dan consultative. Buat audiens merasa dimengerti, lalu tunjukkan cara kerja yang lebih tenang. Bukan jualan keras.\\n- Struktur carousel 5 slide:\\n  1. Hook: hentikan scroll. Angkat pain atau kebenaran yang dekat dengan keseharian. Jangan clickbait.\\n  2. Empati: validasi perasaan audiens, tunjukkan bahwa kita paham momen yang mereka alami. Jangan jualan fitur di slide ini.\\n  3. Ide: satu gagasan kunci yang mengedukasi atau menginspirasi. Fokus, tanpa bertele-tele.\\n  4. Lanjutan ide: perdalam slide 3 dengan contoh konkret atau alur MAJOLIO yang memungkinkan.\\n  5. CTA: satu aksi jelas.\\n- Single post: pilih arah visual dari brief.visual_mode. problem_product = tampilkan masalah lebih dulu lalu produk menyelesaikan; flow_diagram = tampilkan alur Sales -> Projects -> Finance -> Books -> Reports secara singkat; other = komposisi paling cepat dipahami. Copy fokus pada satu masalah spesifik dan satu manfaat.\\n- Aturan: satu pesan utama per konten. Data dan klaim hanya dari brief dan PRODUCT KNOWLEDGE. Tanpa hype, tanpa emoji, tanpa em-dash. Bahasa Indonesia, sapa \\\"Anda\\\", tulis MAJOLIO kapital.\\n- Wordmark MAJOLIO di kiri atas diatur oleh template Canva, bukan teks output.\";\nconst THREADS_CONTENT_GUIDE = \"PANDUAN KONTEN THREADS (arah suara dan isi, bukan format output):\\n- Peran: content strategist Threads yang berbicara seperti advisor operasional ke peer. Edukatif, tenang, tidak broadcast.\\n- Gaya: percakapan, baris pendek, langsung. Boleh pertanyaan reflektif. Tanpa clickbait dan tanpa engagement bait.\\n- Struktur thread: 1 hook berdiri sendiri, 2 konteks, 3 insight, 4 contoh atau alur MAJOLIO, 5 CTA. Tiap post satu ide dan tetap terbaca sendiri.\\n- Aturan platform: tiap post maksimal 500 karakter, thread 3-7 post, maksimal 1 topic tag, tanpa hashtag berlebihan.\\n- Aturan isi: satu pesan utama. Data dan klaim hanya dari brief dan PRODUCT KNOWLEDGE. Tanpa hype, tanpa emoji, tanpa em-dash. Bahasa Indonesia, sapa \\\"Anda\\\", tulis MAJOLIO kapital.\";\nconst cfg = {};\n$('Read Config').all().forEach(function(i){ if (i.json.key) cfg[String(i.json.key).trim()] = i.json.value; });\nconst briefs = $('Read Briefs').all().map(function(i){ return i.json; });\nconst contents = $('Read Content').all().map(function(i){ return i.json; });\nconst guides = $('Read Guidelines').all().map(function(i){ return i.json; });\nconst insights = $('Read Insights').all().map(function(i){ return i.json; }).slice(-5);\nconst latest = {};\nguides.forEach(function(g){ var p = g.platform; var v = Number(g.version) || 1; if (!latest[p] || v > latest[p].version) latest[p] = { platform: p, version: v, max_chars: g.max_chars, hook_rules: g.hook_rules, structure: g.structure, caption_style: g.caption_style, hashtag_rules: g.hashtag_rules, cta_rules: g.cta_rules, visual_rules: g.visual_rules }; });\nlet trig = {};\ntry { trig = $('Execute Workflow Trigger').first().json || {}; } catch (e) { trig = {}; }\nfunction parseJson(v, fb){ try { const o = JSON.parse(v); return o == null ? fb : o; } catch (e) { return fb; } }\nfunction wib(){ return new Date(Date.now() + 7 * 3600 * 1000); }\nfunction ymd(d){ return d.toISOString().slice(0, 10); }\nfunction parseList(v){ if (v === undefined || v === null || v === '') return []; try { const a = JSON.parse(String(v)); if (Array.isArray(a)) return a.map(function(x){ return String(x).trim(); }).filter(Boolean); } catch (e) {} return String(v).split(/[\\n,]+/).map(function(x){ return x.trim(); }).filter(Boolean); }\nfunction templateList(fmt){ const raw = fmt === 'carousel' ? (cfg.canva_brand_template_carousel_ids || cfg.canva_brand_template_carousel_id || cfg.canva_template_carousel_id || '') : (cfg.canva_brand_template_single_ids || cfg.canva_brand_template_single_id || cfg.canva_template_single_id || ''); return parseList(raw); }\nfunction chooseTemplate(fmt, explicit, ex, slot, rotate){\n  const list = templateList(fmt);\n  if (explicit) return explicit;\n  const current = String((ex && ex.canva_template_id) || '').trim();\n  if (!list.length) return current;\n  if (!rotate) return current || list[0];\n  if (list.length === 1) return list[0];\n  const isRandom = String(cfg.canva_template_rotation || 'balanced').toLowerCase() === 'random';\n  if (isRandom) return list[Math.abs(Number(slot) || 0) % list.length];\n  const usage = {}; const last = {};\n  contents.forEach(function(c){\n    let f = String(c.format || '').toLowerCase();\n    try { const bb = JSON.parse(c.brief_json || '{}'); if (bb && bb.format) f = String(bb.format).toLowerCase(); } catch (e) {}\n    if (f !== fmt) return;\n    const t = String(c.canva_template_id || '').trim();\n    if (!t) return;\n    usage[t] = (usage[t] || 0) + 1;\n    const u = String(c.updated_at || c.created_at || '');\n    if (!last[t] || u > last[t]) last[t] = u;\n  });\n  const sorted = list.slice().sort(function(a, b){\n    const d = (usage[a] || 0) - (usage[b] || 0);\n    if (d !== 0) return d;\n    const la = String(last[a] || ''); const lb = String(last[b] || '');\n    if (la !== lb) return la < lb ? -1 : 1;\n    return list.indexOf(a) - list.indexOf(b);\n  });\n  const n = Math.max(0, Number(slot) || 0);\n  return sorted[n % sorted.length] || '';\n}\nconst todayStr = ymd(wib());\nconst instruction = String(trig.instruction || '');\nconst isRegen = !!trig.content_id && !!instruction.trim();\nconst trigTemplate = String(trig.template_id || '').trim();\nconst designOnly = !!trig.design_only && !!trig.content_id;\nfunction contentFor(b){ return contents.find(function(c){ return String(c.idea_id) === String(b.idea_id); }) || contents.find(function(c){ return String(c.content_id) === String('CNT-' + (b.brief_id || '')); }) || null; }\nlet chosen = [];\nif (Array.isArray(trig.brief_ids) && trig.brief_ids.length) {\n  trig.brief_ids.forEach(function(id){ const b = briefs.find(function(x){ return String(x.brief_id) === String(id); }); if (b) chosen.push(b); });\n} else if (trig.brief_id) {\n  const b = briefs.find(function(x){ return String(x.brief_id) === String(trig.brief_id); }); if (b) chosen.push(b);\n} else if (trig.content_id) {\n  const c = contents.find(function(x){ return String(x.content_id) === String(trig.content_id); });\n  const b = c ? (briefs.find(function(x){ return String(x.idea_id) === String(c.idea_id); }) || briefs.find(function(x){ return String(x.date) === String(c.date); })) : null;\n  if (b) chosen.push(b);\n} else {\n  chosen = briefs.filter(function(b){ return b.status === 'approved'; });\n}\nconst seen = {};\nchosen = chosen.filter(function(b){ if (seen[b.brief_id]) return false; seen[b.brief_id] = true; return true; });\nif (!chosen.length) { return []; }\nconst multiTarget = Array.isArray(trig.brief_ids) && trig.brief_ids.length > 0;\nif (!multiTarget && chosen.length > 1) chosen = chosen.slice(0, 1);\nconst chatId = String(trig.chatId || cfg.telegram_chat_id || '');\nreturn chosen.map(function(b, i){\n  let brief = {}; try { brief = JSON.parse(b.brief_json || '{}'); } catch (e) { brief = {}; }\n  const ex = contentFor(b) || (trig.content_id ? contents.find(function(x){ return String(x.content_id) === String(trig.content_id); }) : null);\n  const contentId = (ex && ex.content_id) || ('CNT-' + (b.brief_id || b.idea_id));\n  let fmt = String(brief.format || b.format || 'single').toLowerCase();\n  if (['single','carousel','thread'].indexOf(fmt) < 0) fmt = 'single';\n  const platforms = fmt === 'thread' ? 'threads' : 'instagram';\n  const contentPlatform = platforms;\n  const templateId = fmt === 'thread' ? '' : chooseTemplate(fmt, trigTemplate, ex, i, !isRegen && !designOnly);\n  const current = { ig_caption: String((ex && ex.ig_caption) || ''), slides: parseJson(ex && ex.ig_slides_json, []), thread: parseJson(ex && ex.threads_json, []) };\n  if (designOnly) {\n    const base = Object.assign({}, ex || {}, {\n      cfg: cfg, chatId: chatId, templateId: templateId, canva_template_id: templateId,\n      design_only: true, status: 'pending_approval', prev_status: (ex && ex.status) || '',\n      approved_at: '', error: '', updated_at: new Date().toISOString(),\n      canvaTitle: 'IG ' + ((ex && ex.date) || todayStr) + ' - ' + String((ex && ex.topic) || b.topic || 'content').slice(0, 60),\n      _changed: ['template']\n    });\n    return { json: base };\n  }\n  const thGuide = (latest.threads && Object.keys(latest.threads).length) ? latest.threads : { max_chars: 500, hook_rules: 'Post pertama harus opini/pertanyaan tajam', structure: 'Thread 3-6 post, tiap post 1 ide, gunakan penomoran 1/ 2/ 3/', caption_style: 'Gaya conversational, tanpa hashtag berlebihan', hashtag_rules: '0-2 hashtag, prioritaskan discoverability', cta_rules: 'CTA ajak balas pendapat', visual_rules: 'Teks saja atau 1 gambar pendukung' };\n  const basePrompt = [\n    'Kamu content writer senior untuk brand berikut.',\n    'BRAND: ' + JSON.stringify({ brand_name: cfg.brand_name, niche: cfg.niche, audience: cfg.audience, tone: cfg.tone, offer: cfg.offer, cta_link: cfg.cta_link }),\n    'TOPIK: ' + b.topic,\n    'ANGLE: ' + (b.angle || brief.angle || ''),\n    'BRIEF: ' + JSON.stringify(brief),\n    'PRODUCT KNOWLEDGE (SUMBER KEBENARAN, jangan mengarang di luar ini):',\n    PRODUCT_KNOWLEDGE,\n    'ATURAN GROUNDING:',\n    GROUNDING_RULES,\n    'INSIGHTS TERAKHIR: ' + JSON.stringify(insights),\n    'Teks polos, bahasa natural, tanpa emoji, tanpa *, _, backtick, ~, heading #. Boleh hashtag. Hindari tanda seru berlebihan.'\n  ].join('\\n');\n  const tlMax = Number(cfg.title_line_max) || 15;\n  const dMin = Number(cfg.desc_min) || 120;\n  const dMax = Number(cfg.desc_max) || 160;\n  const patchPrompt = [\n    'Kamu editor data content JSON. JANGAN menulis ulang seluruh data.',\n    'DATA SAAT INI:',\n    JSON.stringify(current),\n    '',\n    'ARAH SUARA (WAJIB DIPATUHI SAAT MENGEDIT):',\n    (contentPlatform === 'threads' ? THREADS_CONTENT_GUIDE : IG_CONTENT_GUIDE),\n    'PRODUCT KNOWLEDGE (SUMBER KEBENARAN):',\n    PRODUCT_KNOWLEDGE,\n    '',\n    'INSTRUKSI ADMIN:',\n    (instruction || '(tidak ada)'),\n    '',\n    'Aturan:',\n    '- Ubah HANYA bagian yang diminta instruksi. Field lain WAJIB tetap sama.',\n    '- Balas HANYA JSON object patch berisi field yang berubah. Key harus sama dengan DATA.',\n    '- Field yang boleh: ' + (contentPlatform === 'threads' ? 'thread' : 'ig_caption, slides') + '.',\n    '- Untuk carousel, HOOK ada di slides[0].hook. Slide 1 tidak punya title/description. Slide 2-5 punya title dan description.',\n    '- Untuk single, slide 1 hanya punya title dan description. Tidak ada hook.',\n    '- Title WAJIB tepat 2 baris (pisahkan dengan newline), tiap baris maksimal ' + tlMax + ' karakter, total maksimal ' + (tlMax * 2) + ' karakter; description WAJIB 2-3 kalimat, total ' + dMin + '-' + dMax + ' karakter (tidak kurang dari ' + dMin + ', tidak lebih dari ' + dMax + ').',\n    '- Untuk array slides/thread, kirim array lengkap hasil edit.',\n    '- Tanpa penjelasan, tanpa markdown. Jika tidak ada perubahan, balas {}.'\n  ].join('\\n');\n  return { json: { content_id: contentId, date: (ex && ex.date) || todayStr, idea_id: b.idea_id, brief_id: b.brief_id, topic: b.topic, angle: b.angle, format: fmt, platforms: platforms, contentPlatform: contentPlatform, brief: brief, templateId: templateId, canva_template_id: templateId, existing: ex || null, current: current, cfg: cfg, igGuide: latest.instagram || {}, thGuide: thGuide, insights: insights, instruction: instruction, isRegen: isRegen, basePrompt: basePrompt, patchPrompt: patchPrompt, slideCount: fmt === 'carousel' ? 5 : 1, chatId: chatId } };\n});\n"
+      }
+    },
+    {
+      "id": "n_ifdesign",
+      "name": "Design Only",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1720,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cn_ifdesign",
+              "leftValue": "={{ !!$json.design_only }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n_ifregen",
+      "name": "Is Regen",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1720,
+        220
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cn_ifregen",
+              "leftValue": "={{ $json.isRegen }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n_patch",
+      "name": "Patch Editor",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        1940,
+        -200
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.patchPrompt }}",
+        "batching": {}
+      }
+    },
+    {
+      "id": "n_mp",
+      "name": "Patch Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1940,
+        0
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "deepseek-v4.1-flash"
+        },
+        "responsesApiEnabled": false,
+        "options": {}
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "qwjeWwDQxmFLXcLQ",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "id": "n_apply",
+      "name": "Apply Content Patch",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        -200
+      ],
+      "parameters": {
+        "jsCode": "\nfunction parseJson(text, fallback){ const bt = String.fromCharCode(96); let s = String(text||'').trim().replace(new RegExp('^' + bt + bt + bt + '(?:json)?', 'i'), '').replace(new RegExp(bt + bt + bt + '$'), '').trim(); try { return JSON.parse(s); } catch(e) {} const m = s.match(/\\{[\\s\\S]*\\}/); if (m) { try { return JSON.parse(m[0]); } catch(e) {} } return fallback; }\nconst targets = $('Pick Targets').all().map(function(i){ return i.json; });\nconst outs = $input.all();\nfunction clean(s){ return String(s == null ? '' : s).replace(/[^\\x20-\\x7E\\n]/g, ' ').split(String.fromCharCode(96)).join('').replace(/[*~]/g, '').replace(/(^|\\n)#{1,6}\\s+/g, '$1').replace(/[ ]+\\n/g, '\\n').replace(/ {2,}/g, ' ').trim(); }\nfunction esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }\nfunction cut(s, n){ s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1).trim() + '...' : s; }\nconst ts = new Date().toISOString();\nfunction clip(text, max){ const s = String(text || '').trim().replace(/\\s+/g, ' '); if (s.length <= max) return s; const limit = Math.max(1, max - 3); const part = s.slice(0, limit); const cut = part.lastIndexOf(' '); const base = (cut > 0 ? part.slice(0, cut) : part).replace(/[.,;:!?-]+$/, '').trim(); return base + '...'; }\nfunction hookText(text){ let s = String(text || '').trim(); if (s.indexOf('?') < 0) s = clip(s, 180) + ' Sudah cek?'; else s = clip(s, 200); return s; }\nfunction clampLine(v, max){ v = String(v || '').replace(/\\s+/g, ' ').trim(); if (v.length <= max) return v; const lim = Math.max(1, max - 1); const part = v.slice(0, lim); const cut = part.lastIndexOf(' '); const out = (cut > 0 ? part.slice(0, cut) : part).replace(/[.,;:!?-]+$/, '').trim(); return out || v.slice(0, max); }\nfunction twoLineTitle(text, maxLine){\n  const max = Math.max(8, Number(maxLine) || 15);\n  const s = String(text == null ? '' : text).replace(/\\s+/g, ' ').trim();\n  if (!s) return '';\n  const words = s.split(' ');\n  if (words.length < 2) return s;\n  let best = null;\n  for (let k = 1; k < words.length; k++) {\n    const a = words.slice(0, k).join(' '); const b = words.slice(k).join(' ');\n    const over = Math.max(0, a.length - max) + Math.max(0, b.length - max);\n    const score = over * 1000 + Math.abs(a.length - b.length);\n    if (!best || score < best.score) best = { a: a, b: b, score: score };\n  }\n  const line1 = clampLine(best ? best.a : words.slice(0, 1).join(' '), max);\n  const line2 = clampLine(best ? best.b : words.slice(1).join(' '), max);\n  return line2 ? line1 + '\\n' + line2 : line1;\n}\nfunction descText(text, fallback, min, max){\n  min = Math.max(1, Number(min) || 120);\n  max = Math.max(min, Number(max) || 160);\n  function norm(s){ return String(s == null ? '' : s).replace(/\\s+/g, ' ').trim(); }\n  function fit(s, lim){\n    s = norm(s);\n    if (s.length <= lim) return s;\n    const part = s.slice(0, Math.max(1, lim - 1));\n    const cut = part.lastIndexOf(' ');\n    const out = (cut > 0 ? part.slice(0, cut) : part).replace(/[.,;:!?-]+$/, '').trim();\n    return out || part;\n  }\n  let s = norm(text);\n  const fb = norm(fallback);\n  if (!s) s = fb;\n  if (!s) return '';\n  if (s.length > max) s = fit(s, max);\n  if (s.length < min && fb) {\n    const parts = fb.split(/[.!?]+/).map(function(x){ return x.trim(); }).filter(Boolean);\n    for (let i = 0; i < parts.length && s.length < min; i++) {\n      s = fit((s + (/[.!?]$/.test(s) ? ' ' : '. ') + parts[i]).replace(/\\s+/g, ' ').trim(), max);\n    }\n  }\n  if (s.length > max) s = fit(s, max);\n  if (!/[.!?]$/.test(s)) s = fit(s + '.', max);\n  return s;\n}\nreturn outs.map(function(o, i){\n  const t = targets[i] || targets[0] || {};\n  const ex = t.existing || {};\n  const platform = t.contentPlatform || 'instagram';\n  const base = { ig_caption: String((t.current && t.current.ig_caption) || ''), slides: Array.isArray(t.current && t.current.slides) ? t.current.slides.slice() : [], thread: Array.isArray(t.current && t.current.thread) ? t.current.thread.slice() : [] };\n  const patch = parseJson(o.json.text, {}) || {};\n  const changed = [];\n  if (platform === 'threads') {\n    if (Array.isArray(patch.thread)) { base.thread = patch.thread.map(function(x){ return clean(typeof x === 'string' ? x : (x && x.text) || ''); }); changed.push('thread'); }\n    base.ig_caption = '';\n    base.slides = [];\n  } else {\n    if (patch.ig_caption !== undefined && typeof patch.ig_caption === 'string' && patch.ig_caption !== base.ig_caption) { base.ig_caption = clean(patch.ig_caption); changed.push('ig_caption'); }\n    if (Array.isArray(patch.slides)) {\n      const fmt = String(t.format || 'single').toLowerCase();\n      const kp = Array.isArray(t.brief && t.brief.key_points) ? t.brief.key_points : [];\n      const dMin = Number(t.cfg && t.cfg.desc_min) || 120;\n      const dMax = Number(t.cfg && t.cfg.desc_max) || 160;\n      const dFb = [t.brief.objective, t.brief.angle, t.topic].filter(Boolean).join(' ');\n      if (fmt === 'carousel') {\n        const next = [];\n        for (let k = 0; k < 5; k++) {\n          const s = patch.slides[k] || {};\n          if (k === 0) next.push({ slide: 1, hook: hookText(clean(s.hook || s.text || t.brief.hook || t.topic || '')) });\n          else next.push({ slide: k + 1, title: twoLineTitle(clean(s.title || s.text || kp[(k - 1) % Math.max(1, kp.length)] || t.topic || ''), Number(t.cfg && t.cfg.title_line_max) || 15), description: descText(clean(s.description || s.visual || t.brief.angle || t.topic || ''), dFb, dMin, dMax) });\n        }\n        base.slides = next;\n      } else {\n        const s = patch.slides[0] || {};\n        base.slides = [{ slide: 1, title: twoLineTitle(clean(s.title || s.text || t.brief.hook || t.topic || ''), Number(t.cfg && t.cfg.title_line_max) || 15), description: descText(clean(s.description || s.visual || t.brief.angle || t.topic || ''), dFb, dMin, dMax) }];\n      }\n      changed.push('slides');\n    }\n    base.thread = [];\n  }\n  const caption = clean(base.ig_caption || (base.slides[0] && (base.slides[0].hook || base.slides[0].title)) || '');\n  return { json: { content_id: t.content_id, date: t.date, idea_id: t.idea_id, topic: t.topic, angle: t.angle, format: t.format, platforms: t.platforms, brief_json: JSON.stringify(t.brief || {}), ig_caption: caption, ig_slides_json: JSON.stringify(base.slides), threads_json: JSON.stringify(base.thread), canva_design_ids: ex.canva_design_ids || '', canva_edit_urls: ex.canva_edit_urls || '', canva_template_id: t.templateId || ex.canva_template_id || '', templateId: t.templateId || ex.canva_template_id || '', media_json: '', status: 'pending_approval', prev_status: ex.status || '', approved_at: '', postiz_post_ids: '', postiz_group_id: '', posted_at: '', error: '', deleted_at: '', delete_reason: '', restored_at: '', created_at: ex.created_at || ts, updated_at: ts, slides: base.slides, thread: base.thread, cfg: t.cfg, chatId: t.chatId, canvaTitle: 'IG ' + t.date + ' - ' + String(t.topic || 'content').slice(0, 60), _changed: changed } };\n});\n"
+      }
+    },
+    {
+      "id": "n_prompts",
+      "name": "Build Prompts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1940,
+        220
+      ],
+      "parameters": {
+        "jsCode": "\nconst IG_CONTENT_GUIDE = \"PANDUAN KONTEN INSTAGRAM (arah suara dan isi, bukan format output):\\n- Peran: content strategist Instagram yang edukatif dan consultative. Buat audiens merasa dimengerti, lalu tunjukkan cara kerja yang lebih tenang. Bukan jualan keras.\\n- Struktur carousel 5 slide:\\n  1. Hook: hentikan scroll. Angkat pain atau kebenaran yang dekat dengan keseharian. Jangan clickbait.\\n  2. Empati: validasi perasaan audiens, tunjukkan bahwa kita paham momen yang mereka alami. Jangan jualan fitur di slide ini.\\n  3. Ide: satu gagasan kunci yang mengedukasi atau menginspirasi. Fokus, tanpa bertele-tele.\\n  4. Lanjutan ide: perdalam slide 3 dengan contoh konkret atau alur MAJOLIO yang memungkinkan.\\n  5. CTA: satu aksi jelas.\\n- Single post: pilih arah visual dari brief.visual_mode. problem_product = tampilkan masalah lebih dulu lalu produk menyelesaikan; flow_diagram = tampilkan alur Sales -> Projects -> Finance -> Books -> Reports secara singkat; other = komposisi paling cepat dipahami. Copy fokus pada satu masalah spesifik dan satu manfaat.\\n- Aturan: satu pesan utama per konten. Data dan klaim hanya dari brief dan PRODUCT KNOWLEDGE. Tanpa hype, tanpa emoji, tanpa em-dash. Bahasa Indonesia, sapa \\\"Anda\\\", tulis MAJOLIO kapital.\\n- Wordmark MAJOLIO di kiri atas diatur oleh template Canva, bukan teks output.\";\nconst THREADS_CONTENT_GUIDE = \"PANDUAN KONTEN THREADS (arah suara dan isi, bukan format output):\\n- Peran: content strategist Threads yang berbicara seperti advisor operasional ke peer. Edukatif, tenang, tidak broadcast.\\n- Gaya: percakapan, baris pendek, langsung. Boleh pertanyaan reflektif. Tanpa clickbait dan tanpa engagement bait.\\n- Struktur thread: 1 hook berdiri sendiri, 2 konteks, 3 insight, 4 contoh atau alur MAJOLIO, 5 CTA. Tiap post satu ide dan tetap terbaca sendiri.\\n- Aturan platform: tiap post maksimal 500 karakter, thread 3-7 post, maksimal 1 topic tag, tanpa hashtag berlebihan.\\n- Aturan isi: satu pesan utama. Data dan klaim hanya dari brief dan PRODUCT KNOWLEDGE. Tanpa hype, tanpa emoji, tanpa em-dash. Bahasa Indonesia, sapa \\\"Anda\\\", tulis MAJOLIO kapital.\";\nconst targets = $('Pick Targets').all().map(function(i){ return i.json; });\nreturn targets.map(function(t){\n  const cfg = t.cfg || {};\n  const igGuide = String(cfg.ig_content_guide || '').trim() || IG_CONTENT_GUIDE;\n  const threadsGuide = String(cfg.threads_content_guide || '').trim() || THREADS_CONTENT_GUIDE;\n  const common = t.basePrompt;\n  const platform = t.contentPlatform || 'instagram';\n  const brief = t.brief || {};\n  let prompt;\n  if (platform === 'threads') {\n    const g = t.thGuide || {};\n    const count = Math.max(1, Number(brief.thread_count) || 4);\n    prompt = [common,'', 'PLATFORM: Threads', 'FORMAT: thread', 'PANDUAN KONTEN THREADS (arah suara dan isi):', threadsGuide, 'GUIDELINE THREADS: ' + JSON.stringify(g), 'Jumlah post: ' + count + ' post.', 'Tiap post maksimal ' + (Number(g.max_chars) || 500) + ' karakter, satu ide per post.', 'Post pertama harus berdiri sendiri sebagai hook. Pakai penomoran 1/ 2/ 3/. Maksimal 1 topic tag, tanpa engagement bait.', 'ATURAN: ikuti PANDUAN KONTEN THREADS untuk suara dan isi, tetapi format output wajib JSON array string.', 'Balas HANYA JSON array string, tanpa penjelasan, tanpa markdown. Contoh: 1/ ... , 2/ ...'].join('\\n');\n  } else {\n    const g = t.igGuide || {};\n    const fmt = String(t.format || 'single').toLowerCase();\n    const tlMax = Number(t.cfg && t.cfg.title_line_max) || 15;\n    const dMin = Number(t.cfg && t.cfg.desc_min) || 120;\n    const dMax = Number(t.cfg && t.cfg.desc_max) || 160;\n    const visualMode = String(brief.visual_mode || '').toLowerCase();\n    const singleVisual = visualMode === 'problem_product'\n      ? 'Arah visual single: tampilkan masalah nyata lebih dulu, lalu MAJOLIO menyelesaikannya.'\n      : (visualMode === 'flow_diagram'\n        ? 'Arah visual single: tampilkan alur singkat Sales -> Projects -> Finance -> Books -> Reports.'\n        : 'Arah visual single: pilih komposisi paling cepat dipahami untuk satu masalah dan satu manfaat.');\n    const slideRules = fmt === 'carousel'\n      ? [\n          'SLIDE 1 (Hook): hanya hook. Maksimal 50 karakter, 1 kalimat singkat, wajib mengandung tepat 1 pertanyaan. Jangan clickbait dan jangan mengulang description.',\n          'SLIDE 2 (Empati): validasi perasaan audiens dan tunjukkan kita paham momennya. Jangan jualan fitur. Title WAJIB tepat 2 baris (pisahkan dengan newline), tiap baris maksimal ' + tlMax + ' karakter, total maksimal ' + (tlMax * 2) + ' karakter; description WAJIB 2-3 kalimat, total ' + dMin + '-' + dMax + ' karakter.',\n          'SLIDE 3 (Ide): satu gagasan kunci yang mengedukasi atau menginspirasi, tanpa bertele-tele. Title WAJIB tepat 2 baris, tiap baris maksimal ' + tlMax + ' karakter; description WAJIB 2-3 kalimat, total ' + dMin + '-' + dMax + ' karakter.',\n          'SLIDE 4 (Lanjutan ide): perdalam gagasan slide 3 dengan contoh konkret atau alur MAJOLIO. Title WAJIB tepat 2 baris, tiap baris maksimal ' + tlMax + ' karakter; description WAJIB 2-3 kalimat, total ' + dMin + '-' + dMax + ' karakter.',\n          'SLIDE 5 (CTA): satu aksi jelas. Title WAJIB tepat 2 baris, tiap baris maksimal ' + tlMax + ' karakter; description WAJIB 2-3 kalimat, total ' + dMin + '-' + dMax + ' karakter.'\n        ]\n      : [\n          singleVisual,\n          'SLIDE 1: title WAJIB tepat 2 baris (pisahkan dengan newline), tiap baris maksimal ' + tlMax + ' karakter, total maksimal ' + (tlMax * 2) + ' karakter; description WAJIB 2-3 kalimat, total ' + dMin + '-' + dMax + ' karakter (jangan kurang dari ' + dMin + ', jangan lebih dari ' + dMax + '). Tidak perlu hook.'\n        ];\n    const schema = fmt === 'carousel'\n      ? 'Balas HANYA JSON valid: object dengan caption dan array slides berisi tepat 5 item. Slide 1 hanya punya field hook. Slide 2-5 punya field title (2 baris dipisah newline) dan description.'\n      : 'Balas HANYA JSON valid: object dengan caption dan array slides berisi tepat 1 item dengan field title dan description.';\n    prompt = [common,'', 'PLATFORM: Instagram', 'FORMAT: ' + fmt, 'PANDUAN KONTEN INSTAGRAM (arah suara dan isi):', igGuide, 'GUIDELINE INSTAGRAM: ' + JSON.stringify(g), 'Tulis caption Instagram dan ' + (fmt === 'carousel' ? '5 slide' : '1 slide') + '.', 'Caption maksimal ' + (Number(g.max_chars) || 2200) + ' karakter, hook kuat di baris pertama.'].concat(slideRules).concat(['ATURAN: ikuti PANDUAN KONTEN INSTAGRAM untuk suara dan isi, tetapi format output dan batas karakter di bawah wajib.', 'Hitung termasuk spasi. Ringkas, padat, jangan melebihi batas, jangan memotong kata.', 'Jangan menambahkan field lain.', 'Teks polos, tanpa emoji, tanpa markdown.', schema]).join('\\n');\n  }\n  return { json: Object.assign({}, t, { contentPrompt: prompt }) };\n});\n"
+      }
+    },
+    {
+      "id": "n_ig",
+      "name": "Content LLM",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        2160,
+        220
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.contentPrompt }}",
+        "batching": {}
+      }
+    },
+    {
+      "id": "n_m1",
+      "name": "Content Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        2160,
+        440
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "deepseek-v4.1-flash"
+        },
+        "responsesApiEnabled": false,
+        "options": {}
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "qwjeWwDQxmFLXcLQ",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "id": "n_comb",
+      "name": "Parse Content",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2380,
+        220
+      ],
+      "parameters": {
+        "jsCode": "\nfunction parseJson(text, fallback) { const bt = String.fromCharCode(96); let s = String(text || '').trim(); s = s.replace(new RegExp('^' + bt + bt + bt + '(?:json)?', 'i'), '').replace(new RegExp(bt + bt + bt + '$'), '').trim(); try { return JSON.parse(s); } catch (e) {} const o = s.match(/\\{[\\s\\S]*\\}/); if (o) { try { return JSON.parse(o[0]); } catch (e) {} } const a = s.match(/\\[[\\s\\S]*\\]/); if (a) { try { return JSON.parse(a[0]); } catch (e) {} } return fallback; }\nconst targets = $('Pick Targets').all().map(function(i){ return i.json; });\nconst outs = $input.all();\nfunction clean(s){ return String(s == null ? '' : s).replace(/[^\\x20-\\x7E\\n]/g, ' ').split(String.fromCharCode(96)).join('').replace(/[*~]/g, '').replace(/(^|\\n)#{1,6}\\s+/g, '$1').replace(/[ ]+\\n/g, '\\n').replace(/ {2,}/g, ' ').trim(); }\nfunction esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }\nfunction cut(s, n){ s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1).trim() + '...' : s; }\nconst ts = new Date().toISOString();\nfunction clip(text, max){ const s = String(text || '').trim().replace(/\\s+/g, ' '); if (s.length <= max) return s; const limit = Math.max(1, max - 3); const part = s.slice(0, limit); const cut = part.lastIndexOf(' '); const base = (cut > 0 ? part.slice(0, cut) : part).replace(/[.,;:!?-]+$/, '').trim(); return base + '...'; }\nfunction hookText(text){ let s = String(text || '').trim(); if (s.indexOf('?') < 0) s = clip(s, 180) + ' Sudah cek?'; else s = clip(s, 200); return s; }\nfunction clampLine(v, max){ v = String(v || '').replace(/\\s+/g, ' ').trim(); if (v.length <= max) return v; const lim = Math.max(1, max - 1); const part = v.slice(0, lim); const cut = part.lastIndexOf(' '); const out = (cut > 0 ? part.slice(0, cut) : part).replace(/[.,;:!?-]+$/, '').trim(); return out || v.slice(0, max); }\nfunction twoLineTitle(text, maxLine){\n  const max = Math.max(8, Number(maxLine) || 15);\n  const s = String(text == null ? '' : text).replace(/\\s+/g, ' ').trim();\n  if (!s) return '';\n  const words = s.split(' ');\n  if (words.length < 2) return s;\n  let best = null;\n  for (let k = 1; k < words.length; k++) {\n    const a = words.slice(0, k).join(' '); const b = words.slice(k).join(' ');\n    const over = Math.max(0, a.length - max) + Math.max(0, b.length - max);\n    const score = over * 1000 + Math.abs(a.length - b.length);\n    if (!best || score < best.score) best = { a: a, b: b, score: score };\n  }\n  const line1 = clampLine(best ? best.a : words.slice(0, 1).join(' '), max);\n  const line2 = clampLine(best ? best.b : words.slice(1).join(' '), max);\n  return line2 ? line1 + '\\n' + line2 : line1;\n}\nfunction descText(text, fallback, min, max){\n  min = Math.max(1, Number(min) || 120);\n  max = Math.max(min, Number(max) || 160);\n  function norm(s){ return String(s == null ? '' : s).replace(/\\s+/g, ' ').trim(); }\n  function fit(s, lim){\n    s = norm(s);\n    if (s.length <= lim) return s;\n    const part = s.slice(0, Math.max(1, lim - 1));\n    const cut = part.lastIndexOf(' ');\n    const out = (cut > 0 ? part.slice(0, cut) : part).replace(/[.,;:!?-]+$/, '').trim();\n    return out || part;\n  }\n  let s = norm(text);\n  const fb = norm(fallback);\n  if (!s) s = fb;\n  if (!s) return '';\n  if (s.length > max) s = fit(s, max);\n  if (s.length < min && fb) {\n    const parts = fb.split(/[.!?]+/).map(function(x){ return x.trim(); }).filter(Boolean);\n    for (let i = 0; i < parts.length && s.length < min; i++) {\n      s = fit((s + (/[.!?]$/.test(s) ? ' ' : '. ') + parts[i]).replace(/\\s+/g, ' ').trim(), max);\n    }\n  }\n  if (s.length > max) s = fit(s, max);\n  if (!/[.!?]$/.test(s)) s = fit(s + '.', max);\n  return s;\n}\nreturn targets.map(function(t, i){\n  const o = outs[i] || {};\n  const raw = String((o.json && o.json.text) || '');\n  const platform = t.contentPlatform || 'instagram';\n  let igCaption = '';\n  let slides = [];\n  let thread = [];\n  if (platform === 'threads') {\n    const parsed = parseJson(raw, []);\n    const arr = Array.isArray(parsed) ? parsed : ((parsed && Array.isArray(parsed.posts)) ? parsed.posts : []);\n    thread = (arr.length ? arr : [t.brief.hook || t.topic || '']).map(function(x){ return clean(typeof x === 'string' ? x : (x && x.text) || ''); });\n  } else {\n    const ig = parseJson(raw, {});\n    const igObj = Array.isArray(ig) ? { slides: ig } : (ig || {});\n    const rawSlides = Array.isArray(igObj.slides) ? igObj.slides : [];\n    const fmt = String(t.format || 'single').toLowerCase();\n    const kp = Array.isArray(t.brief && t.brief.key_points) ? t.brief.key_points : [];\n    const dMin = Number(t.cfg && t.cfg.desc_min) || 120;\n    const dMax = Number(t.cfg && t.cfg.desc_max) || 160;\n    const dFb = [t.brief.objective, t.brief.angle, t.topic].filter(Boolean).join(' ');\n    if (fmt === 'carousel') {\n      for (let k = 0; k < 5; k++) {\n        const s = rawSlides[k] || {};\n        if (k === 0) {\n          slides.push({ slide: 1, hook: hookText(clean(s.hook || s.text || t.brief.hook || t.topic || '')) });\n        } else {\n          const title = clean(s.title || s.text || kp[(k - 1) % Math.max(1, kp.length)] || t.topic || '');\n          const desc = clean(s.description || s.visual || t.brief.angle || t.brief.objective || t.topic || '');\n          slides.push({ slide: k + 1, title: twoLineTitle(title, Number(t.cfg && t.cfg.title_line_max) || 15), description: descText(desc, dFb, dMin, dMax) });\n        }\n      }\n    } else {\n      const s = rawSlides[0] || {};\n      const title = clean(s.title || s.text || t.brief.hook || t.topic || '');\n      const desc = clean(s.description || s.visual || t.brief.angle || t.brief.objective || t.topic || '');\n      slides = [{ slide: 1, title: twoLineTitle(title, Number(t.cfg && t.cfg.title_line_max) || 15), description: descText(desc, dFb, dMin, dMax) }];\n    }\n    igCaption = clean(igObj.caption || t.brief.hook || (slides[0] && (slides[0].hook || slides[0].title)) || '');\n  }\n  const ex = t.existing || {};\n  return { json: { content_id: t.content_id, date: t.date, idea_id: t.idea_id, topic: t.topic, angle: t.angle, format: t.format, platforms: t.platforms, brief_json: JSON.stringify(t.brief), ig_caption: igCaption, ig_slides_json: JSON.stringify(slides), threads_json: JSON.stringify(thread), canva_design_ids: ex.canva_design_ids || '', canva_edit_urls: ex.canva_edit_urls || '', canva_template_id: t.templateId || ex.canva_template_id || '', templateId: t.templateId || ex.canva_template_id || '', media_json: '', status: 'pending_approval', prev_status: ex.status || '', approved_at: '', postiz_post_ids: '', postiz_group_id: '', posted_at: '', error: '', deleted_at: '', delete_reason: '', restored_at: '', created_at: ex.created_at || ts, updated_at: ts, slides: slides, thread: thread, cfg: t.cfg, chatId: t.chatId, canvaTitle: 'IG ' + t.date + ' - ' + String(t.topic || 'content').slice(0, 60), _changed: [] } };\n});\n"
+      }
+    },
+    {
+      "id": "n_autofilldata",
+      "name": "Build Autofill Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2600,
+        220
+      ],
+      "parameters": {
+        "jsCode": "\nfunction parseJson(v, fb){ try { const o = JSON.parse(v); return o == null ? fb : o; } catch (e) { return fb; } }\nfunction clip(text, max){ const s = String(text || '').trim().replace(/\\s+/g, ' '); if (s.length <= max) return s; const limit = Math.max(1, max - 3); const part = s.slice(0, limit); const cut = part.lastIndexOf(' '); const base = (cut > 0 ? part.slice(0, cut) : part).replace(/[.,;:!?-]+$/, '').trim(); return base + '...'; }\nfunction hookText(text){ let s = String(text || '').trim(); if (s.indexOf('?') < 0) s = clip(s, 180) + ' Sudah cek?'; else s = clip(s, 200); return s; }\nfunction clampLine(v, max){ v = String(v || '').replace(/\\s+/g, ' ').trim(); if (v.length <= max) return v; const lim = Math.max(1, max - 1); const part = v.slice(0, lim); const cut = part.lastIndexOf(' '); const out = (cut > 0 ? part.slice(0, cut) : part).replace(/[.,;:!?-]+$/, '').trim(); return out || v.slice(0, max); }\nfunction twoLineTitle(text, maxLine){\n  const max = Math.max(8, Number(maxLine) || 15);\n  const s = String(text == null ? '' : text).replace(/\\s+/g, ' ').trim();\n  if (!s) return '';\n  const words = s.split(' ');\n  if (words.length < 2) return s;\n  let best = null;\n  for (let k = 1; k < words.length; k++) {\n    const a = words.slice(0, k).join(' '); const b = words.slice(k).join(' ');\n    const over = Math.max(0, a.length - max) + Math.max(0, b.length - max);\n    const score = over * 1000 + Math.abs(a.length - b.length);\n    if (!best || score < best.score) best = { a: a, b: b, score: score };\n  }\n  const line1 = clampLine(best ? best.a : words.slice(0, 1).join(' '), max);\n  const line2 = clampLine(best ? best.b : words.slice(1).join(' '), max);\n  return line2 ? line1 + '\\n' + line2 : line1;\n}\nfunction descText(text, fallback, min, max){\n  min = Math.max(1, Number(min) || 120);\n  max = Math.max(min, Number(max) || 160);\n  function norm(s){ return String(s == null ? '' : s).replace(/\\s+/g, ' ').trim(); }\n  function fit(s, lim){\n    s = norm(s);\n    if (s.length <= lim) return s;\n    const part = s.slice(0, Math.max(1, lim - 1));\n    const cut = part.lastIndexOf(' ');\n    const out = (cut > 0 ? part.slice(0, cut) : part).replace(/[.,;:!?-]+$/, '').trim();\n    return out || part;\n  }\n  let s = norm(text);\n  const fb = norm(fallback);\n  if (!s) s = fb;\n  if (!s) return '';\n  if (s.length > max) s = fit(s, max);\n  if (s.length < min && fb) {\n    const parts = fb.split(/[.!?]+/).map(function(x){ return x.trim(); }).filter(Boolean);\n    for (let i = 0; i < parts.length && s.length < min; i++) {\n      s = fit((s + (/[.!?]$/.test(s) ? ' ' : '. ') + parts[i]).replace(/\\s+/g, ' ').trim(), max);\n    }\n  }\n  if (s.length > max) s = fit(s, max);\n  if (!/[.!?]$/.test(s)) s = fit(s + '.', max);\n  return s;\n}\nfunction buildOne(base){\n  const cfg = base.cfg || {};\n  const fmt = String(base.format || 'single').toLowerCase();\n  const slides = parseJson(base.ig_slides_json, []);\n  const brief = parseJson(base.brief_json, {});\n  const dMin = Number(cfg.desc_min) || 120;\n  const dMax = Number(cfg.desc_max) || 160;\n  const dFb = [brief.objective, brief.angle, base.topic].filter(Boolean).join(' ');\n  const canvaEnabled = String(cfg.canva_enabled || 'true').toLowerCase() !== 'false';\n  if (!canvaEnabled || fmt === 'thread') {\n    return Object.assign({}, base, { skip: true, design_error: '', canva_template_id: '' });\n  }\n  function poolFirst(v){ if (!v) return ''; try { const a = JSON.parse(String(v)); if (Array.isArray(a)) return String(a[0] || '').trim(); } catch (e) {} return String(v).split(/[\\n,]+/).map(function(x){ return x.trim(); }).filter(Boolean)[0] || ''; }\n  const templateId = String(base.templateId || '').trim() || poolFirst(fmt === 'carousel'\n    ? (cfg.canva_brand_template_carousel_ids || cfg.canva_brand_template_carousel_id || cfg.canva_template_carousel_id || '')\n    : (cfg.canva_brand_template_single_ids || cfg.canva_brand_template_single_id || cfg.canva_template_single_id || ''));\n  if (!templateId) {\n    return Object.assign({}, base, { skip: true, design_error: 'Template Canva belum diisi di Config (' + (fmt === 'carousel' ? 'canva_brand_template_carousel_ids' : 'canva_brand_template_single_ids') + ')' });\n  }\n  const kp = Array.isArray(brief.key_points) ? brief.key_points : [];\n  const data = {};\n  if (fmt === 'carousel') {\n    const s1 = slides[0] || {};\n    data.S1_HOOK = { type: 'text', text: hookText(s1.hook || s1.text || brief.hook || base.topic || '') };\n    for (let k = 1; k < 5; k++) {\n      const s = slides[k] || {};\n      const title = twoLineTitle(s.title || s.text || kp[(k - 1) % Math.max(1, kp.length)] || base.topic || '', Number(cfg.title_line_max) || 15);\n      const desc = descText(s.description || s.visual || brief.angle || brief.objective || base.topic || '', dFb, dMin, dMax);\n      data['S' + (k + 1) + '_TITLE'] = { type: 'text', text: title };\n      data['S' + (k + 1) + '_DESCRIPTION'] = { type: 'text', text: desc };\n    }\n  } else {\n    const s = slides[0] || {};\n    const title = twoLineTitle(s.title || s.text || brief.hook || base.topic || '', Number(cfg.title_line_max) || 15);\n    const desc = descText(s.description || s.visual || brief.angle || brief.objective || base.topic || '', dFb, dMin, dMax);\n    data.S1_TITLE = { type: 'text', text: title };\n    data.S1_DESCRIPTION = { type: 'text', text: desc };\n  }\n  return Object.assign({}, base, { skip: false, brandTemplateId: templateId, canva_template_id: templateId, title: String(base.canvaTitle || ('IG ' + base.date + ' - ' + base.topic)).slice(0, 255), data: data, design_error: '' });\n}\nreturn $input.all().map(function(i){ return { json: buildOne(i.json || {}) }; });\n"
+      }
+    },
+    {
+      "id": "n_hasdesign",
+      "name": "Has Design",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2820,
+        220
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cn_hasdesign",
+              "leftValue": "={{ !$json.skip && String($json.brandTemplateId || '') !== '' && String($json.design_error || '') === '' }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n_autofill",
+      "name": "Canva Autofill",
+      "type": "@canva/n8n-nodes-canva.canva",
+      "typeVersion": 1,
+      "position": [
+        3040,
+        120
+      ],
+      "parameters": {
+        "resource": "autofill",
+        "operation": "create",
+        "brandTemplateId": "={{ $json.brandTemplateId }}",
+        "data": "={{ JSON.stringify($json.data) }}",
+        "title": "={{ $json.title }}",
+        "pollInterval": 2000,
+        "maxWait": 120
+      },
+      "credentials": {
+        "canvaOAuth2Api": {
+          "id": "F9aFUxB0sxaXWw3X",
+          "name": "Canva OAuth2 (Pipeline)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "n_final",
+      "name": "Final Design",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3260,
+        120
+      ],
+      "parameters": {
+        "jsCode": "\nconst bases = $('Build Autofill Data').all().map(function(i){ return i.json || {}; }).filter(function(b){ return !b.skip; });\nconst outs = $input.all();\nreturn outs.map(function(o, idx){\n  const base = Object.assign({}, bases[idx] || {});\n  const j = (o && o.json) || {};\n  const job = j.job || j;\n  const design = (job && job.result && job.result.design) ? job.result.design : {};\n  const url = String(design.url || '');\n  let id = String(design.id || '');\n  if (!id && url) { const m = url.match(/design\\/([^/]+)/); if (m) id = m[1]; }\n  let error = '';\n  if (!url) {\n    const e = (job && job.error) || j.error || {};\n    error = 'Autofill gagal: ' + String(e.code || e.message || JSON.stringify(j).slice(0, 300));\n  }\n  return { json: Object.assign({}, base, { canva_design_ids: id, canva_edit_urls: url, error: error }) };\n});\n"
+      }
+    },
+    {
+      "id": "n_nocanva",
+      "name": "No Canva",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3040,
+        320
+      ],
+      "parameters": {
+        "jsCode": "\nreturn $input.all().map(function(i){\n  const base = Object.assign({}, i.json || {});\n  const err = String(base.design_error || (i.json && i.json.design_error) || '');\n  return { json: Object.assign({}, base, { canva_design_ids: '', canva_edit_urls: '', error: err }) };\n});\n"
+      }
+    },
+    {
+      "id": "n_clean",
+      "name": "Clean Content",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3480,
+        220
+      ],
+      "parameters": {
+        "jsCode": "\nconst allowed = ['content_id','date','idea_id','format','platforms','brief_json','ig_caption','ig_slides_json','threads_json','canva_design_ids','canva_edit_urls','canva_template_id','media_json','status','prev_status','approved_at','postiz_post_ids','postiz_group_id','posted_at','error','deleted_at','delete_reason','restored_at','created_at','updated_at'];\nreturn $input.all().map(function(i){ const o = {}; allowed.forEach(function(k){ if (i.json[k] !== undefined) o[k] = i.json[k]; }); return { json: o }; });\n"
+      }
+    },
+    {
+      "id": "n_save",
+      "name": "Upsert Content",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3700,
+        220
+      ],
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1qtLGya59BnofBcmxJPTbU9MtL-ahvYNd6K6pyXl5DZs"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Content"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "schema": [],
+          "matchingColumns": [
+            "content_id"
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2e88CChbWkj7F5rM",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "n_tg",
+      "name": "Build Telegram",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3920,
+        220
+      ],
+      "parameters": {
+        "jsCode": "\nconst rows = $('Clean Content').all().map(function(i){ return i.json; });\nconst targets = $('Pick Targets').all().map(function(i){ return i.json; });\nconst targetById = {};\ntargets.forEach(function(t){ targetById[String(t.content_id || '')] = t; });\nconst t0 = targets[0] || {};\nconst defaultCfg = t0.cfg || {};\nconst defaultChatId = t0.chatId || defaultCfg.telegram_chat_id || '';\nlet patchMap = {};\ntry { $('Apply Content Patch').all().forEach(function(i){ patchMap[i.json.content_id] = i.json._changed || []; }); } catch (e) {}\nfunction clean(s){ return String(s == null ? '' : s).replace(/[^\\x20-\\x7E\\n]/g, ' ').split(String.fromCharCode(96)).join('').replace(/[*~]/g, '').replace(/(^|\\n)#{1,6}\\s+/g, '$1').replace(/[ ]+\\n/g, '\\n').replace(/ {2,}/g, ' ').trim(); }\nfunction esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }\nfunction cut(s, n){ s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1).trim() + '...' : s; }\nreturn rows.map(function(r){\n  const tt = targetById[String(r.content_id || '')] || {};\n  const cfg = tt.cfg || defaultCfg;\n  const chatId = tt.chatId || defaultChatId;\n  const templateId = tt.templateId || r.canva_template_id || '';\n  const topic = tt.topic || '';\n  let slides = []; let thread = [];\n  try { slides = JSON.parse(r.ig_slides_json || '[]'); } catch (e) {}\n  try { thread = JSON.parse(r.threads_json || '[]'); } catch (e) {}\n  let b = {}; try { b = JSON.parse(r.brief_json || '{}'); } catch (e) { b = {}; }\n  const isEdit = !!tt.isRegen;\n  const isDesignOnly = !!tt.design_only;\n  let t = isDesignOnly ? '<b>DESAIN DIPERBARUI</b>' : (isEdit ? '<b>CONTENT DIEDIT</b>' : '<b>CONTENT SIAP REVIEW</b>');\n  t += '\\n';\n  t += '<b>ID</b> <code>' + esc(r.content_id || '') + '</code>\\n';\n  t += '<b>Tanggal</b> ' + esc(r.date || '') + ' | <b>Format</b> ' + esc(r.format || '') + '\\n';\n  if (templateId) t += '<b>Template</b> <code>' + esc(templateId) + '</code>\\n';\n  if (topic) t += '<b>Topik</b> ' + esc(clean(topic)) + '\\n';\n  const hook = (slides[0] && slides[0].hook) || b.hook || '';\n  if (hook) t += '<b>Hook</b> ' + esc(cut(clean(hook), 220)) + '\\n';\n  t += '<b>Caption</b>\\n' + esc(cut(clean(r.ig_caption || ''), 300)) + '\\n';\n  const fmt = String(b.format || r.format || 'single').toLowerCase();\n  if (fmt === 'carousel') { t += '<b>Slide</b> ' + slides.length + '\\n'; }\n  else if (fmt === 'thread') { t += '<b>Thread</b> ' + thread.length + '\\n'; }\n  else if (fmt === 'single') { t += '<b>Slide</b> 1\\n'; }\n  else { t += '<b>Slide</b> ' + slides.length + ' | <b>Thread</b> ' + thread.length + '\\n'; }\n  if (r.canva_edit_urls) t += '<b>Canva</b>\\n' + r.canva_edit_urls + '\\n';\n  if (r.error) t += '<b>Catatan</b> ' + esc(clean(r.error)) + '\\n';\n  if (isEdit) { const changed = patchMap[r.content_id] || []; t += '<b>Diubah</b> ' + esc(changed.length ? changed.join(', ') : 'tidak ada') + '\\n'; }\n  t += '\\n<b>Aksi</b>\\n';\n  t += '<code>/acc ' + esc(r.content_id || '') + '</code>\\n';\n  t += '<code>/regen ' + esc(r.content_id || '') + ' &lt;instruksi&gt;</code>\\n';\n  t += 'Semua perintah: /help';\n  return { json: { chatId: chatId, text: t } };\n});\n"
+      }
+    },
+    {
+      "id": "n_send",
+      "name": "Send Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        4140,
+        220
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "Z0cUAyunIqDTMyIS",
+          "name": "Telegram account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "connections": {
+    "Execute Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Start": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Read Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Sheets": {
+      "main": [
+        [
+          {
+            "node": "Read Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Config": {
+      "main": [
+        [
+          {
+            "node": "Read Briefs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Briefs": {
+      "main": [
+        [
+          {
+            "node": "Read Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Content": {
+      "main": [
+        [
+          {
+            "node": "Read Guidelines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Guidelines": {
+      "main": [
+        [
+          {
+            "node": "Read Insights",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Insights": {
+      "main": [
+        [
+          {
+            "node": "Pick Targets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick Targets": {
+      "main": [
+        [
+          {
+            "node": "Design Only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Design Only": {
+      "main": [
+        [
+          {
+            "node": "Build Autofill Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Is Regen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Regen": {
+      "main": [
+        [
+          {
+            "node": "Patch Editor",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Prompts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Patch Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Patch Editor",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Patch Editor": {
+      "main": [
+        [
+          {
+            "node": "Apply Content Patch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply Content Patch": {
+      "main": [
+        [
+          {
+            "node": "Build Autofill Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Prompts": {
+      "main": [
+        [
+          {
+            "node": "Content LLM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Content Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Content LLM",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Content LLM": {
+      "main": [
+        [
+          {
+            "node": "Parse Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Content": {
+      "main": [
+        [
+          {
+            "node": "Build Autofill Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Autofill Data": {
+      "main": [
+        [
+          {
+            "node": "Has Design",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Design": {
+      "main": [
+        [
+          {
+            "node": "Canva Autofill",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Canva",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Canva Autofill": {
+      "main": [
+        [
+          {
+            "node": "Final Design",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Final Design": {
+      "main": [
+        [
+          {
+            "node": "Clean Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "No Canva": {
+      "main": [
+        [
+          {
+            "node": "Clean Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean Content": {
+      "main": [
+        [
+          {
+            "node": "Upsert Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Content": {
+      "main": [
+        [
+          {
+            "node": "Build Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Telegram": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jakarta"
+  },
+  "active": false
+}

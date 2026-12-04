@@ -1,0 +1,1253 @@
+{
+  "name": "04b - Content Generator (HTML)",
+  "nodes": [
+    {
+      "id": "n_ewt",
+      "name": "Execute Workflow Trigger",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -40,
+        0
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "n_manual",
+      "name": "Manual Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        200
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "n_set",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        180,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "spreadsheetId",
+              "value": "1qtLGya59BnofBcmxJPTbU9MtL-ahvYNd6K6pyXl5DZs",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n_sheets",
+      "name": "Read Sheets",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        400,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://sheets.googleapis.com/v4/spreadsheets/{{ $json.spreadsheetId }}/values:batchGet?ranges=Config!A%3AZ&ranges=Briefs!A%3AZ&ranges=Content!A%3AZ&ranges=Guidelines!A%3AZ&ranges=Insights!A%3AZ",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api"
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2e88CChbWkj7F5rM",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "n_cfg",
+      "name": "Read Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        620,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const api = $('Read Sheets').first().json;\nconst vr = (api.valueRanges || []).find(function(v){ return String(v.range || '').indexOf('Config!') === 0; });\nconst values = (vr && vr.values) || [];\nif (values.length < 2) { return [{ json: {} }]; }\nconst headers = values[0];\nreturn values.slice(1).map(function(r){ const o = {}; headers.forEach(function(h, i){ o[h] = r[i] !== undefined ? r[i] : ''; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_briefs",
+      "name": "Read Briefs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        620,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const api = $('Read Sheets').first().json;\nconst vr = (api.valueRanges || []).find(function(v){ return String(v.range || '').indexOf('Briefs!') === 0; });\nconst values = (vr && vr.values) || [];\nif (values.length < 2) { return [{ json: {} }]; }\nconst headers = values[0];\nreturn values.slice(1).map(function(r){ const o = {}; headers.forEach(function(h, i){ o[h] = r[i] !== undefined ? r[i] : ''; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_content",
+      "name": "Read Content",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        840,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const api = $('Read Sheets').first().json;\nconst vr = (api.valueRanges || []).find(function(v){ return String(v.range || '').indexOf('Content!') === 0; });\nconst values = (vr && vr.values) || [];\nif (values.length < 2) { return [{ json: {} }]; }\nconst headers = values[0];\nreturn values.slice(1).map(function(r){ const o = {}; headers.forEach(function(h, i){ o[h] = r[i] !== undefined ? r[i] : ''; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_guide",
+      "name": "Read Guidelines",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1060,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const api = $('Read Sheets').first().json;\nconst vr = (api.valueRanges || []).find(function(v){ return String(v.range || '').indexOf('Guidelines!') === 0; });\nconst values = (vr && vr.values) || [];\nif (values.length < 2) { return [{ json: {} }]; }\nconst headers = values[0];\nreturn values.slice(1).map(function(r){ const o = {}; headers.forEach(function(h, i){ o[h] = r[i] !== undefined ? r[i] : ''; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_ins",
+      "name": "Read Insights",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const api = $('Read Sheets').first().json;\nconst vr = (api.valueRanges || []).find(function(v){ return String(v.range || '').indexOf('Insights!') === 0; });\nconst values = (vr && vr.values) || [];\nif (values.length < 2) { return [{ json: {} }]; }\nconst headers = values[0];\nreturn values.slice(1).map(function(r){ const o = {}; headers.forEach(function(h, i){ o[h] = r[i] !== undefined ? r[i] : ''; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_pick",
+      "name": "Pick Targets",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1500,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const cfg = {};\n$('Read Config').all().forEach(function(i){ if (i.json.key) cfg[String(i.json.key).trim()] = i.json.value; });\nconst briefs = $('Read Briefs').all().map(function(i){ return i.json; });\nconst contents = $('Read Content').all().map(function(i){ return i.json; });\nconst guides = $('Read Guidelines').all().map(function(i){ return i.json; });\nconst insights = $('Read Insights').all().map(function(i){ return i.json; }).slice(-5);\nconst latest = {};\nguides.forEach(function(g){ var p = g.platform; var v = Number(g.version) || 1; if (!latest[p] || v > latest[p].version) latest[p] = { platform: p, version: v, max_chars: g.max_chars, hook_rules: g.hook_rules, structure: g.structure, caption_style: g.caption_style, hashtag_rules: g.hashtag_rules, cta_rules: g.cta_rules, visual_rules: g.visual_rules }; });\nlet trig = {};\ntry { trig = $('Execute Workflow Trigger').first().json || {}; } catch (e) { trig = {}; }\nfunction parseJson(v, fb){ try { const o = JSON.parse(v); return o == null ? fb : o; } catch (e) { return fb; } }\nfunction wib(){ return new Date(Date.now() + 7 * 3600 * 1000); }\nfunction ymd(d){ return d.toISOString().slice(0, 10); }\nconst todayStr = ymd(wib());\nconst instruction = String(trig.instruction || '');\nconst isRegen = !!trig.content_id && !!instruction.trim();\nfunction contentFor(b){ return contents.find(function(c){ return String(c.idea_id) === String(b.idea_id); }) || contents.find(function(c){ return String(c.content_id) === String('CNT-' + (b.brief_id || '')); }) || null; }\nlet chosen = [];\nif (Array.isArray(trig.brief_ids) && trig.brief_ids.length) {\n  trig.brief_ids.forEach(function(id){ const b = briefs.find(function(x){ return String(x.brief_id) === String(id); }); if (b) chosen.push(b); });\n} else if (trig.brief_id) {\n  const b = briefs.find(function(x){ return String(x.brief_id) === String(trig.brief_id); }); if (b) chosen.push(b);\n} else if (trig.content_id) {\n  const c = contents.find(function(x){ return String(x.content_id) === String(trig.content_id); });\n  const b = c ? (briefs.find(function(x){ return String(x.idea_id) === String(c.idea_id); }) || briefs.find(function(x){ return String(x.date) === String(c.date); })) : null;\n  if (b) chosen.push(b);\n} else {\n  chosen = briefs.filter(function(b){ return b.status === 'approved'; });\n}\nconst seen = {};\nchosen = chosen.filter(function(b){ if (seen[b.brief_id]) return false; seen[b.brief_id] = true; return true; });\nif (!chosen.length) { return []; }\nif (chosen.length > 1) chosen = chosen.slice(0, 1);\nconst chatId = String(trig.chatId || cfg.telegram_chat_id || '');\nconst carouselSlides = Number(cfg.carousel_slides) || 5;\nreturn chosen.map(function(b){\n  let brief = {}; try { brief = JSON.parse(b.brief_json || '{}'); } catch (e) { brief = {}; }\n  const ex = contentFor(b) || (trig.content_id ? contents.find(function(x){ return String(x.content_id) === String(trig.content_id); }) : null);\n  const contentId = (ex && ex.content_id) || ('CNT-' + (b.brief_id || b.idea_id));\n  let fmt = String(brief.format || b.format || 'single').toLowerCase();\n  if (['single','carousel','thread'].indexOf(fmt) < 0) fmt = 'single';\n  const platforms = fmt === 'thread' ? 'threads' : 'instagram';\n  const contentPlatform = platforms;\n  const current = { ig_caption: String((ex && ex.ig_caption) || ''), slides: parseJson(ex && ex.ig_slides_json, []), thread: parseJson(ex && ex.threads_json, []) };\n  const thGuide = (latest.threads && Object.keys(latest.threads).length) ? latest.threads : { max_chars: 500, hook_rules: 'Post pertama harus opini/pertanyaan tajam', structure: 'Thread 3-6 post, tiap post 1 ide, gunakan penomoran 1/ 2/ 3/', caption_style: 'Gaya conversational, tanpa hashtag berlebihan', hashtag_rules: '0-2 hashtag, prioritaskan discoverability', cta_rules: 'CTA ajak balas pendapat', visual_rules: 'Teks saja atau 1 gambar pendukung' };\n  const basePrompt = [\n    'Kamu content writer senior untuk brand berikut.',\n    'BRAND: ' + JSON.stringify({ brand_name: cfg.brand_name, niche: cfg.niche, audience: cfg.audience, tone: cfg.tone, offer: cfg.offer, cta_link: cfg.cta_link }),\n    'TOPIK: ' + b.topic,\n    'ANGLE: ' + (b.angle || brief.angle || ''),\n    'BRIEF: ' + JSON.stringify(brief),\n    'INSIGHTS TERAKHIR: ' + JSON.stringify(insights),\n    'Teks polos, bahasa natural, tanpa emoji, tanpa *, _, backtick, ~, heading #. Boleh hashtag. Hindari tanda seru berlebihan.'\n  ].join('\\n');\n  const patchPrompt = [\n    'Kamu editor data content JSON. JANGAN menulis ulang seluruh data.',\n    'DATA SAAT INI:',\n    JSON.stringify(current),\n    '',\n    'INSTRUKSI ADMIN:',\n    (instruction || '(tidak ada)'),\n    '',\n    'Aturan:',\n    '- Ubah HANYA bagian yang diminta instruksi. Field lain WAJIB tetap sama.',\n    '- Balas HANYA JSON object patch berisi field yang berubah. Key harus sama dengan DATA.',\n    '- Field yang boleh: ' + (contentPlatform === 'threads' ? 'thread' : 'ig_caption, slides') + '.',\n    '- HOOK pada content = slides[0].text. Jika instruksi minta ganti hook, ubah slides[0].text saja.',\n    '- Untuk array slides/thread, kirim array lengkap hasil edit.',\n    '- Tanpa penjelasan, tanpa markdown. Jika tidak ada perubahan, balas {}.'\n  ].join('\\n');\n  return { json: { content_id: contentId, date: (ex && ex.date) || todayStr, idea_id: b.idea_id, brief_id: b.brief_id, topic: b.topic, angle: b.angle, format: fmt, platforms: platforms, contentPlatform: contentPlatform, brief: brief, existing: ex || null, current: current, cfg: cfg, igGuide: latest.instagram || {}, thGuide: thGuide, insights: insights, instruction: instruction, isRegen: isRegen, basePrompt: basePrompt, patchPrompt: patchPrompt, slideCount: fmt === 'carousel' ? carouselSlides : 1, chatId: chatId } };\n});"
+      }
+    },
+    {
+      "id": "n_ifregen",
+      "name": "Is Regen",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1720,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cn_ifregen",
+              "leftValue": "={{ $json.isRegen }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n_patch",
+      "name": "Patch Editor",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        1940,
+        -200
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.patchPrompt }}",
+        "batching": {}
+      }
+    },
+    {
+      "id": "n_mp",
+      "name": "Patch Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1940,
+        0
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "deepseek-v4.1-flash"
+        },
+        "responsesApiEnabled": false,
+        "options": {}
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "qwjeWwDQxmFLXcLQ",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "id": "n_apply",
+      "name": "Apply Content Patch",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        -200
+      ],
+      "parameters": {
+        "jsCode": "function parseJson(text, fallback){ let s = String(text||'').trim().replace(/^```(?:json)?/i,'').replace(/```$/,'').trim(); try { return JSON.parse(s); } catch(e) {} const m = s.match(/\\{[\\s\\S]*\\}/); if (m) { try { return JSON.parse(m[0]); } catch(e) {} } return fallback; }\nconst targets = $('Pick Targets').all().map(function(i){ return i.json; });\nconst outs = $input.all();\nfunction clean(s){ return String(s == null ? '' : s).replace(/[^\\x20-\\x7E\\n]/g, ' ').split(String.fromCharCode(96)).join('').replace(/[*~]/g, '').replace(/(^|\\n)#{1,6}\\s+/g, '$1').replace(/[ ]+\\n/g, '\\n').replace(/ {2,}/g, ' ').trim(); }\nfunction esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }\nfunction cut(s, n){ s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1).trim() + '...' : s; }\nconst ts = new Date().toISOString();\nreturn outs.map(function(o, i){\n  const t = targets[i] || targets[0] || {};\n  const ex = t.existing || {};\n  const platform = t.contentPlatform || 'instagram';\n  const base = { ig_caption: String((t.current && t.current.ig_caption) || ''), slides: Array.isArray(t.current && t.current.slides) ? t.current.slides.slice() : [], thread: Array.isArray(t.current && t.current.thread) ? t.current.thread.slice() : [] };\n  const patch = parseJson(o.json.text, {}) || {};\n  const changed = [];\n  if (platform === 'threads') {\n    if (Array.isArray(patch.thread)) { base.thread = patch.thread.map(function(x){ return clean(typeof x === 'string' ? x : (x && x.text) || ''); }); changed.push('thread'); }\n    base.ig_caption = '';\n    base.slides = [];\n  } else {\n    if (patch.ig_caption !== undefined && typeof patch.ig_caption === 'string' && patch.ig_caption !== base.ig_caption) { base.ig_caption = clean(patch.ig_caption); changed.push('ig_caption'); }\n    if (Array.isArray(patch.slides)) { base.slides = patch.slides.map(function(s, idx){ return { slide: Number(s.slide) || (idx + 1), text: clean(s.text), visual: clean(s.visual) }; }); changed.push('slides'); }\n    base.thread = [];\n  }\n  const caption = clean(base.ig_caption || (base.slides[0] && base.slides[0].text) || '');\n  return { json: { content_id: t.content_id, date: t.date, idea_id: t.idea_id, topic: t.topic, angle: t.angle, format: t.format, platforms: t.platforms, brief_json: JSON.stringify(t.brief || {}), ig_caption: caption, ig_slides_json: JSON.stringify(base.slides), threads_json: JSON.stringify(base.thread), canva_design_ids: ex.canva_design_ids || '', canva_edit_urls: ex.canva_edit_urls || '', canva_template_id: ex.canva_template_id || '', media_json: '', status: 'pending_approval', prev_status: ex.status || '', approved_at: '', postiz_post_ids: '', postiz_group_id: '', posted_at: '', error: '', deleted_at: '', delete_reason: '', restored_at: '', created_at: ex.created_at || ts, updated_at: ts, slides: base.slides, thread: base.thread, cfg: t.cfg, chatId: t.chatId, canvaTitle: 'IG ' + t.date + ' - ' + String(t.topic || 'content').slice(0, 60), _changed: changed } };\n});"
+      }
+    },
+    {
+      "id": "n_prompts",
+      "name": "Build Prompts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1940,
+        220
+      ],
+      "parameters": {
+        "jsCode": "const targets = $('Pick Targets').all().map(function(i){ return i.json; });\nreturn targets.map(function(t){\n  const common = t.basePrompt;\n  const platform = t.contentPlatform || 'instagram';\n  let prompt;\n  if (platform === 'threads') {\n    const g = t.thGuide || {};\n    const count = Math.max(1, Number(t.brief && t.brief.thread_count) || 4);\n    prompt = [common,'', 'PLATFORM: Threads', 'FORMAT: thread', 'GUIDELINE THREADS: ' + JSON.stringify(g), 'Jumlah post: ' + count + ' post.', 'Tiap post maksimal ' + (Number(g.max_chars) || 500) + ' karakter, satu ide per post.', 'Gaya conversational, hook tajam di post pertama, penomoran 1/ 2/ 3/, hashtag maksimal 2.', 'Balas HANYA JSON array string, tanpa penjelasan, tanpa markdown. Contoh: 1/ ... , 2/ ...'].join('\\n');\n  } else {\n    const g = t.igGuide || {};\n    prompt = [common,'', 'PLATFORM: Instagram', 'FORMAT: ' + String(t.format || 'single'), 'GUIDELINE INSTAGRAM: ' + JSON.stringify(g), 'Tulis caption Instagram dan ' + t.slideCount + ' slide.', 'Caption maksimal ' + (Number(g.max_chars) || 2200) + ' karakter, hook kuat di baris pertama.', 'Tiap slide maksimal 12 kata / 90 karakter, satu ide per slide. Detail panjang taruh di caption.', 'Field visual maksimal 1 kalimat, jelaskan komposisi/warna saja; tanpa mockup/ikon berlebihan.', 'Balas HANYA JSON valid: object dengan caption dan array slides berisi slide, text, visual.'].join('\\n');\n  }\n  return { json: Object.assign({}, t, { contentPrompt: prompt }) };\n});"
+      }
+    },
+    {
+      "id": "n_ig",
+      "name": "Content LLM",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        2160,
+        220
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.contentPrompt }}",
+        "batching": {}
+      }
+    },
+    {
+      "id": "n_m1",
+      "name": "Content Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        2160,
+        440
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "deepseek-v4.1-flash"
+        },
+        "responsesApiEnabled": false,
+        "options": {}
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "qwjeWwDQxmFLXcLQ",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "id": "n_comb",
+      "name": "Parse Content",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2380,
+        220
+      ],
+      "parameters": {
+        "jsCode": "function parseJson(text, fallback) { let s = String(text || '').trim(); s = s.replace(/^```(?:json)?/i, '').replace(/```$/,'').trim(); try { return JSON.parse(s); } catch (e) {} const o = s.match(/\\{[\\s\\S]*\\}/); if (o) { try { return JSON.parse(o[0]); } catch (e) {} } const a = s.match(/\\[[\\s\\S]*\\]/); if (a) { try { return JSON.parse(a[0]); } catch (e) {} } return fallback; }\nconst targets = $('Pick Targets').all().map(function(i){ return i.json; });\nconst outs = $input.all();\nfunction clean(s){ return String(s == null ? '' : s).replace(/[^\\x20-\\x7E\\n]/g, ' ').split(String.fromCharCode(96)).join('').replace(/[*~]/g, '').replace(/(^|\\n)#{1,6}\\s+/g, '$1').replace(/[ ]+\\n/g, '\\n').replace(/ {2,}/g, ' ').trim(); }\nfunction esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }\nfunction cut(s, n){ s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1).trim() + '...' : s; }\nconst ts = new Date().toISOString();\nreturn targets.map(function(t, i){\n  const o = outs[i] || {};\n  const raw = String((o.json && o.json.text) || '');\n  const platform = t.contentPlatform || 'instagram';\n  let igCaption = '';\n  let slides = [];\n  let thread = [];\n  if (platform === 'threads') {\n    const parsed = parseJson(raw, []);\n    const arr = Array.isArray(parsed) ? parsed : ((parsed && Array.isArray(parsed.posts)) ? parsed.posts : []);\n    thread = (arr.length ? arr : [t.brief.hook || t.topic || '']).map(function(x){ return clean(typeof x === 'string' ? x : (x && x.text) || ''); });\n  } else {\n    const ig = parseJson(raw, {});\n    const igObj = Array.isArray(ig) ? { slides: ig } : (ig || {});\n    slides = (Array.isArray(igObj.slides) && igObj.slides.length ? igObj.slides : [{ slide: 1, text: t.brief.hook || t.topic || '', visual: t.brief.visual_direction || '' }]).map(function(x){ return { slide: Number(x.slide) || 0, text: clean(x.text), visual: clean(x.visual) }; });\n    const target = Math.max(Number(t.slideCount) || 1, 1);\n    for (let k = slides.length; k < target; k++) { const kp = (t.brief.key_points||[]); slides.push({ slide: k + 1, text: clean(k === 0 ? (t.brief.hook || t.topic || '') : (kp[(k - 1) % Math.max(1, kp.length)] || t.topic || '')), visual: '' }); }\n    slides = slides.slice(0, target).map(function(s, idx){ return { slide: idx + 1, text: s.text, visual: s.visual }; });\n    igCaption = clean(igObj.caption || t.brief.hook || (slides[0] && slides[0].text) || '');\n  }\n  const ex = t.existing || {};\n  return { json: { content_id: t.content_id, date: t.date, idea_id: t.idea_id, topic: t.topic, angle: t.angle, format: t.format, platforms: t.platforms, brief_json: JSON.stringify(t.brief), ig_caption: igCaption, ig_slides_json: JSON.stringify(slides), threads_json: JSON.stringify(thread), canva_design_ids: ex.canva_design_ids || '', canva_edit_urls: ex.canva_edit_urls || '', canva_template_id: ex.canva_template_id || '', media_json: '', status: 'pending_approval', prev_status: ex.status || '', approved_at: '', postiz_post_ids: '', postiz_group_id: '', posted_at: '', error: '', deleted_at: '', delete_reason: '', restored_at: '', created_at: ex.created_at || ts, updated_at: ts, slides: slides, thread: thread, cfg: t.cfg, chatId: t.chatId, canvaTitle: 'IG ' + t.date + ' - ' + String(t.topic || 'content').slice(0, 60), _changed: [] } };\n});"
+      }
+    },
+    {
+      "id": "n_dprompt",
+      "name": "Build Design Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2600,
+        220
+      ],
+      "parameters": {
+        "jsCode": "\nconst base = $json || {};\nconst cfg = base.cfg || {};\nconst fmt = String(base.format || 'single').toLowerCase();\nlet brief = {};\ntry { brief = JSON.parse(base.brief_json || '{}'); } catch (e) { brief = {}; }\nlet slides = [];\ntry { slides = JSON.parse(base.ig_slides_json || '[]'); } catch (e) { slides = []; }\nif (!Array.isArray(slides)) slides = [];\nconst kp = Array.isArray(brief.key_points) ? brief.key_points : [];\nconst carouselN = Math.max(1, Number(cfg.carousel_slides) || 5);\nconst n = fmt === 'carousel' ? Math.max(1, slides.length || carouselN) : 1;\nconst skip = fmt === 'thread' || String(cfg.canva_enabled || 'true').toLowerCase() === 'false';\nif (skip) {\n  return [{ json: Object.assign({}, base, { skip: true, designPrompt: '', slideCount: 0, design_error: '' }) }];\n}\nconst slideText = [];\nfor (let i = 0; i < n; i++) {\n  const s = slides[i] || {};\n  let text = String(s.text || '').trim();\n  if (!text) {\n    if (i === 0) text = String(brief.hook || base.ig_caption || base.topic || '').trim();\n    else text = String(kp[(i - 1) % Math.max(1, kp.length)] || base.topic || '').trim();\n  }\n  slideText.push('SLIDE ' + (i + 1) + ': ' + text);\n}\nconst brand = {\n  brand_name: cfg.brand_name || '',\n  niche: cfg.niche || '',\n  audience: cfg.audience || '',\n  tone: cfg.tone || '',\n  offer: cfg.offer || '',\n  ig_handle: cfg.ig_handle || '',\n  brand_colors: cfg.brand_colors || '#005A9C',\n  brand_fonts: cfg.brand_fonts || 'Poppins',\n  design_rules: cfg.design_rules || '',\n  negative_prompt: cfg.negative_prompt || ''\n};\nconst structure = fmt === 'carousel'\n  ? 'Buat ' + n + ' halaman. Halaman 1 cover/hook. Halaman terakhir CTA. Halaman tengah berisi tips/poin dari brief. Jika poin lebih banyak dari halaman tengah, gabungkan 2 poin per halaman; jika lebih sedikit, beri satu poin per halaman dan tambahkan panel catatan/quote yang relevan.'\n  : 'Buat 1 halaman Instagram feed yang memuat hook, ringkasan poin utama, dan CTA dalam komposisi yang rapi.';\nconst prompt = [\n  'Kamu adalah art director senior untuk brand berikut.',\n  'BRAND: ' + JSON.stringify(brand),\n  'TOPIK: ' + String(base.topic || ''),\n  'ANGLE: ' + String(base.angle || brief.angle || ''),\n  'HOOK: ' + String(brief.hook || ''),\n  'KEY POINTS: ' + JSON.stringify(kp),\n  'CTA: ' + String(brief.cta || ''),\n  'CAPTION: ' + String(base.ig_caption || ''),\n  '',\n  'TEKS SLIDE (gunakan sebagai acuan utama, jangan mengarang klaim baru):',\n  slideText.join('\\n'),\n  '',\n  'FORMAT: ' + fmt,\n  'STRUCTURE: ' + structure,\n  '',\n  'KANVAS: 1080x1350 px (4:5). Setiap halaman adalah satu section halaman penuh.',\n  'BATAS FONT: cover maksimal 76px; CTA maksimal 72px; judul tips maksimal 56px; body maksimal 30px; label maksimal 24px.',\n  'Gunakan <br> manual di headline. Jangan biarkan teks melewati x=984px.',\n  'SAFE ZONE LOGO: kiri-atas, area x=48..280, y=32..240. Jangan taruh teks/penting di sana.',\n  'SAFE ZONE CP: kanan-bawah, area x=764..1032, y=1140..1326. Jangan taruh teks/penting di sana.',\n  'LOGO DAN CP AKAN DITEMPEL OTOMATIS OLEH SISTEM. Jangan menggambar logo/CP sendiri.',\n  '',\n  'GAYA:',\n  '- Editorial, bold, modern, hierarki tipografi kuat, whitespace lega, kontras tinggi.',\n  '- Gunakan brand colors sebagai palet utama. Boleh menurunkan tint/shade netral (putih, cream, navy) untuk keterbacaan.',\n  '- Font: ' + String(cfg.brand_fonts || 'Poppins') + '. Gunakan weight 400/600/700.',\n  '- Setiap halaman harus punya komposisi berbeda tetapi sistem visual yang konsisten (palet, font, grid, gaya nomor halaman).',\n  '',\n  'ATURAN TEKNIS (WAJIB):',\n  '- Output hanya JSON valid, tanpa markdown, tanpa penjelasan.',\n  '- Setiap item slides punya: label, html, logo_bg_color, cp_bg_color.',\n  '- html adalah fragmen HTML untuk area konten, BUKAN dokumen penuh. Jangan sertakan <html>, <body>, <head>, <section data-document-role>, logo, atau CP.',\n  '- Root fragmen harus <div style=\"position:absolute;left:0;top:0;width:1080px;height:1350px;overflow:hidden;\">.',\n  '- Gunakan inline style untuk semua elemen. Jangan memakai <style> block.',\n  '- Hanya warna solid. Jangan memakai gradient, shadow, filter, blend mode, pseudo-element, border CSS, transform, animasi, JavaScript, iframe, atau resource eksternal.',\n  '- Garis dibuat dari div dengan background solid, bukan border.',\n  '- Jangan memakai gambar/foto. Gunakan tipografi dan shape CSS.',\n  '- Tidak ada teks lebih kecil dari 20px. Pastikan teks tidak overflow.',\n  '- logo_bg_color dan cp_bg_color adalah warna hex background tepat di area logo/CP pada halaman itu.',\n  '',\n  'LARANGAN: ' + String(cfg.negative_prompt || ''),\n  '',\n  'CONTOH OUTPUT:',\n  '{\"slides\":[{\"label\":\"Slide 1 - Cover\",\"html\":\"<div style=\\\"position:absolute;left:0;top:0;width:1080px;height:1350px;overflow:hidden;background:#F7F3EA;\\\">...</div>\",\"logo_bg_color\":\"#F7F3EA\",\"cp_bg_color\":\"#F7F3EA\"}]}'\n].join('\\n');\nreturn [{ json: Object.assign({}, base, { skip: false, designPrompt: prompt, slideCount: n, design_error: '' }) }];\n"
+      }
+    },
+    {
+      "id": "n_hasdesign",
+      "name": "Has Design",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2820,
+        220
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cn_hasdesign",
+              "leftValue": "={{ !$json.skip && !$json.design_error && String($json.designPrompt || \"\") !== \"\" }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n_design",
+      "name": "Design LLM",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        3040,
+        120
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.designPrompt }}",
+        "batching": {}
+      }
+    },
+    {
+      "id": "n_dmodel",
+      "name": "Design Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        3040,
+        340
+      ],
+      "parameters": {
+        "model": "anthropic/claude-haiku-5.5",
+        "options": {
+          "maxTokens": 16000,
+          "temperature": 0.6
+        }
+      },
+      "credentials": {
+        "openRouterApi": {
+          "id": "LAz7a5RJM1fFRn18",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "id": "n_parsed",
+      "name": "Parse Design",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3260,
+        120
+      ],
+      "parameters": {
+        "jsCode": "\nfunction parseJson(text, fallback) {\n  let s = String(text || '').trim();\n  s = s.replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();\n  try { return JSON.parse(s); } catch (e) {}\n  const o = s.match(/\\{[\\s\\S]*\\}/);\n  if (o) { try { return JSON.parse(o[0]); } catch (e) {} }\n  return fallback;\n}\nfunction sanitizeHtml(html) {\n  let h = String(html || '');\n  h = h.replace(/<script[\\s\\S]*?<\\/script>/gi, '');\n  h = h.replace(/<iframe[\\s\\S]*?<\\/iframe>/gi, '');\n  h = h.replace(/<object[\\s\\S]*?<\\/object>/gi, '');\n  h = h.replace(/<embed[^>]*>/gi, '');\n  h = h.replace(/\\son[a-z]+\\s*=\\s*(\"[^\"]*\"|'[^']*'|[^\\s>]+)/gi, '');\n  h = h.replace(/javascript\\s*:/gi, '');\n  h = h.replace(/<img[^>]*src\\s*=\\s*[\"'](?!data:)[^\"']*[\"'][^>]*>/gi, '');\n  h = h.replace(/<link[^>]*>/gi, '');\n  return h;\n}\nconst base = ($('Build Design Prompt').first().json) || {};\nconst cfg = base.cfg || {};\nconst raw = String(($input.first().json || {}).text || '');\nconst parsed = parseJson(raw, {});\nlet slides = Array.isArray(parsed.slides) ? parsed.slides : (Array.isArray(parsed) ? parsed : []);\nconst expected = Number(base.slideCount) || (String(base.format || '').toLowerCase() === 'carousel' ? Math.max(1, Number(cfg.carousel_slides) || 5) : 1);\nif (!slides.length) {\n  return [{ json: Object.assign({}, base, { slides: [], slideCount: expected, design_error: 'Design LLM tidak mengembalikan slides valid' }) }];\n}\nslides = slides.map(function(s, i){\n  return {\n    label: String((s && s.label) || ('Slide ' + (i + 1))),\n    html: sanitizeHtml(s && s.html),\n    logo_bg_color: String((s && s.logo_bg_color) || '#F3EDE3'),\n    cp_bg_color: String((s && s.cp_bg_color) || '#F3EDE3')\n  };\n}).filter(function(s){ return s.html && s.html.length > 40; });\nif (slides.length !== expected) {\n  return [{ json: Object.assign({}, base, { slides: slides, slideCount: slides.length, design_error: 'Jumlah slide tidak sesuai: ' + slides.length + '/' + expected }) }];\n}\nreturn [{ json: Object.assign({}, base, { slides: slides, slideCount: slides.length, design_error: '' }) }];\n"
+      }
+    },
+    {
+      "id": "n_hasparsed",
+      "name": "Has Parsed Design",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3480,
+        120
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cn_hasparsed",
+              "leftValue": "={{ !$json.skip && !$json.design_error && Array.isArray($json.slides) && $json.slides.length > 0 }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n_logo",
+      "name": "Fetch Logo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3700,
+        20
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Parse Design').first().json.cfg.brand_logo_url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "n_logo64",
+      "name": "Logo Base64",
+      "type": "n8n-nodes-base.moveBinaryData",
+      "typeVersion": 1.1,
+      "position": [
+        3920,
+        20
+      ],
+      "parameters": {
+        "mode": "binaryToJson",
+        "setAllData": false,
+        "sourceKey": "data",
+        "destinationKey": "logoBase64",
+        "options": {
+          "keepAsBase64": true
+        }
+      }
+    },
+    {
+      "id": "n_cp",
+      "name": "Fetch CP",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4140,
+        20
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Parse Design').first().json.cfg.brand_cp_image_url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "n_cp64",
+      "name": "CP Base64",
+      "type": "n8n-nodes-base.moveBinaryData",
+      "typeVersion": 1.1,
+      "position": [
+        4360,
+        20
+      ],
+      "parameters": {
+        "mode": "binaryToJson",
+        "setAllData": false,
+        "sourceKey": "data",
+        "destinationKey": "cpBase64",
+        "options": {
+          "keepAsBase64": true
+        }
+      }
+    },
+    {
+      "id": "n_compose",
+      "name": "Compose HTML",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4580,
+        20
+      ],
+      "parameters": {
+        "jsCode": "\nfunction normHex(v) { let s = String(v || '').trim(); if (!/^#[0-9a-f]{6}$/i.test(s)) s = '#F3EDE3'; return s; }\nfunction rgb(hex) { const h = normHex(hex).slice(1); return [parseInt(h.slice(0,2),16), parseInt(h.slice(2,4),16), parseInt(h.slice(4,6),16)]; }\nfunction lin(c) { c = c / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }\nfunction lum(hex) { const c = rgb(hex); return 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]); }\nfunction contrast(a, b) { const l1 = lum(a), l2 = lum(b); const hi = Math.max(l1,l2), lo = Math.min(l1,l2); return (hi + 0.05) / (lo + 0.05); }\nfunction pickPlate(assetColor, bgColor) {\n  const a = normHex(assetColor), b = normHex(bgColor);\n  if (contrast(a, b) >= 3) return null;\n  const candidates = ['#F7F3EA', '#0B1F33', '#FFFFFF', '#005A9C', '#E4D6C3'];\n  let best = null, bestScore = -1;\n  candidates.forEach(function(c){\n    const ca = contrast(a, c), cb = contrast(c, b);\n    const ok = ca >= 4.5 && cb >= 3;\n    const score = Math.min(ca, cb);\n    if (ok && score > bestScore) { best = { color: c, warning: '' }; bestScore = score; }\n    if (!best && score > bestScore) { best = { color: c, warning: 'kontras plate di bawah target' }; bestScore = score; }\n  });\n  return best;\n}\nfunction escAttr(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/\"/g, '&quot;').replace(/</g, '&lt;'); }\nconst base = ($('Parse Design').first().json) || {};\nconst cfg = base.cfg || {};\nconst logoB64 = ($('Logo Base64').first().json || {}).logoBase64 || '';\nconst cpB64 = ($('CP Base64').first().json || {}).cpBase64 || '';\nif (!logoB64 || !cpB64) {\n  return [{ json: Object.assign({}, base, { design_error: 'Logo/CP tidak berhasil diambil dari R2' }) }];\n}\nconst logoUri = 'data:image/png;base64,' + logoB64;\nconst cpUri = 'data:image/png;base64,' + cpB64;\nconst logoAsset = cfg.logo_asset_color || '#005A9C';\nconst cpAsset = cfg.cp_asset_color || '#0B1F33';\nconst slides = Array.isArray(base.slides) ? base.slides : [];\nconst warnings = [];\nconst pages = slides.map(function(s, i){\n  const logoPlate = pickPlate(logoAsset, s.logo_bg_color);\n  const cpPlate = pickPlate(cpAsset, s.cp_bg_color);\n  if (logoPlate && logoPlate.warning) warnings.push('slide ' + (i+1) + ' logo: ' + logoPlate.warning);\n  if (cpPlate && cpPlate.warning) warnings.push('slide ' + (i+1) + ' cp: ' + cpPlate.warning);\n  const logoPlateHtml = logoPlate ? '<div class=\"brand-plate\" style=\"left:58px;top:42px;width:188px;height:188px;background:' + logoPlate.color + ';\"></div>' : '';\n  const cpPlateHtml = cpPlate ? '<div class=\"brand-plate\" style=\"right:56px;bottom:32px;width:252px;height:148px;background:' + cpPlate.color + ';\"></div>' : '';\n  return '<section class=\"page\" data-document-role=\"page\" data-label=\"' + escAttr(s.label) + '\">' +\n    '<div class=\"slide-content\">' + String(s.html || '') + '</div>' +\n    logoPlateHtml +\n    '<img class=\"brand-logo\" src=\"' + logoUri + '\" alt=\"logo\">' +\n    cpPlateHtml +\n    '<img class=\"brand-cp\" src=\"' + cpUri + '\" alt=\"cp\">' +\n    '</section>';\n}).join('\\n');\nconst html = '<!DOCTYPE html><html lang=\"id\"><head><meta charset=\"utf-8\"><style>' +\n  '*{box-sizing:border-box;margin:0;padding:0}' +\n  'body{margin:0;background:#d9d9d9}' +\n  'section.page{position:relative;width:1080px;height:1350px;overflow:hidden;font-family:Poppins,Arial,sans-serif;page-break-after:always}' +\n  'section.page:last-child{page-break-after:auto}' +\n  '.slide-content{position:absolute;left:0;top:0;width:1080px;height:1350px;overflow:hidden}' +\n  '.brand-logo{position:absolute;left:72px;top:56px;width:160px;height:160px;z-index:9999}' +\n  '.brand-cp{position:absolute;right:72px;bottom:48px;width:220px;height:116px;z-index:9999}' +\n  '.brand-plate{position:absolute;z-index:9998;border-radius:18px}' +\n  '</style></head><body>' + pages + '</body></html>';\nconst token = String(base.content_id || 'run').replace(/[^A-Za-z0-9_-]/g, '') + '-' + Math.random().toString(16).slice(2, 8);\nconst baseUrl = String(cfg.design_asset_base_url || 'https://n8n.sukajadisumedang.site/webhook/wf04-asset');\nconst assetUrl = baseUrl + '?id=' + encodeURIComponent(token);\nconst filePath = '/home/node/.n8n-files/wf04-' + token + '.html';\nconst canvaTitle = String(base.canvaTitle || ('IG ' + base.date + ' - ' + base.topic)).slice(0, 50);\nreturn [{ json: Object.assign({}, base, { html: html, token: token, assetUrl: assetUrl, filePath: filePath, canvaTitle: canvaTitle, page_count: slides.length, folderId: String((cfg.canva_folder_id || '')), plate_warnings: warnings, design_error: '' }) }];\n"
+      }
+    },
+    {
+      "id": "n_tobin",
+      "name": "To Binary HTML",
+      "type": "n8n-nodes-base.moveBinaryData",
+      "typeVersion": 1.1,
+      "position": [
+        4800,
+        20
+      ],
+      "parameters": {
+        "mode": "jsonToBinary",
+        "convertAllData": false,
+        "sourceKey": "html",
+        "destinationKey": "data",
+        "options": {
+          "useRawData": true,
+          "fileName": "design.html",
+          "mimeType": "text/html"
+        }
+      }
+    },
+    {
+      "id": "n_write",
+      "name": "Write HTML",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        5020,
+        20
+      ],
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ $json.filePath }}",
+        "dataPropertyName": "data"
+      }
+    },
+    {
+      "id": "n_asset",
+      "name": "Build Asset URL",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5240,
+        20
+      ],
+      "parameters": {
+        "jsCode": "const base = ($('Compose HTML').first().json) || {}; return [{ json: Object.assign({}, base) }];"
+      }
+    },
+    {
+      "id": "n_import",
+      "name": "Canva URL Import",
+      "type": "@canva/n8n-nodes-canva.canva",
+      "typeVersion": 1,
+      "position": [
+        5460,
+        20
+      ],
+      "parameters": {
+        "resource": "designImport",
+        "operation": "createImport",
+        "url": "={{ $json.assetUrl }}",
+        "title": "={{ $json.canvaTitle }}",
+        "pollInterval": 3000,
+        "maxWait": 240
+      },
+      "credentials": {
+        "canvaOAuth2Api": {
+          "id": "F9aFUxB0sxaXWw3X",
+          "name": "Canva OAuth2 (Pipeline)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "n_final",
+      "name": "Final Design",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5680,
+        20
+      ],
+      "parameters": {
+        "jsCode": "\nconst base = ($('Compose HTML').first().json) || {};\nconst j = $input.first().json || {};\nconst job = j.job || j;\nconst designs = (job && job.result && Array.isArray(job.result.designs)) ? job.result.designs : [];\nconst d = designs[0] || {};\nlet error = '';\nif (!d.id) {\n  const e = (job && job.error) || j.error || {};\n  error = 'Canva import gagal: ' + String(e.code || e.message || JSON.stringify(j).slice(0, 300));\n}\nreturn [{ json: Object.assign({}, base, {\n  canva_design_ids: d.id || '',\n  canva_edit_urls: (d.urls && d.urls.edit_url) || '',\n  canva_page_count: d.page_count || 0,\n  error: error\n}) }];\n"
+      }
+    },
+    {
+      "id": "n_nocanva",
+      "name": "No Canva",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3700,
+        320
+      ],
+      "parameters": {
+        "jsCode": "\nconst base = ($('Build Design Prompt').first().json) || {};\nconst err = String(($json && $json.design_error) || '');\nreturn [{ json: Object.assign({}, base, { canva_design_ids: '', canva_edit_urls: '', error: err }) }];\n"
+      }
+    },
+    {
+      "id": "n_ifolder",
+      "name": "Has Folder",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        5900,
+        80
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cn_ifolder",
+              "leftValue": "={{ (String($json.canva_design_ids || '') !== '' && String($json.folderId || '') !== '') ? '1' : '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n_move",
+      "name": "Move To Folder",
+      "type": "@canva/n8n-nodes-canva.canva",
+      "typeVersion": 1,
+      "position": [
+        6120,
+        0
+      ],
+      "parameters": {
+        "resource": "folder",
+        "operation": "moveItem",
+        "itemId": "={{ $json.canva_design_ids }}",
+        "toFolderId": "={{ $json.folderId }}"
+      },
+      "credentials": {
+        "canvaOAuth2Api": {
+          "id": "F9aFUxB0sxaXWw3X",
+          "name": "Canva OAuth2 (Pipeline)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "n_clean",
+      "name": "Clean Content",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5900,
+        240
+      ],
+      "parameters": {
+        "jsCode": "const allowed = ['content_id','date','idea_id','format','platforms','brief_json','ig_caption','ig_slides_json','threads_json','canva_design_ids','canva_edit_urls','canva_template_id','media_json','status','prev_status','approved_at','postiz_post_ids','postiz_group_id','posted_at','error','deleted_at','delete_reason','restored_at','created_at','updated_at'];\nreturn $input.all().map(function(i){ const o = {}; allowed.forEach(function(k){ if (i.json[k] !== undefined) o[k] = i.json[k]; }); return { json: o }; });"
+      }
+    },
+    {
+      "id": "n_save",
+      "name": "Upsert Content",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        6120,
+        240
+      ],
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1qtLGya59BnofBcmxJPTbU9MtL-ahvYNd6K6pyXl5DZs"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Content"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "schema": [],
+          "matchingColumns": [
+            "content_id"
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2e88CChbWkj7F5rM",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "n_tg",
+      "name": "Build Telegram",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6340,
+        240
+      ],
+      "parameters": {
+        "jsCode": "const rows = $('Clean Content').all().map(function(i){ return i.json; });\nconst t0 = $('Pick Targets').first().json || {};\nconst cfg = t0.cfg || {};\nconst chatId = t0.chatId || cfg.telegram_chat_id || '';\nlet patchMap = {};\ntry { $('Apply Content Patch').all().forEach(function(i){ patchMap[i.json.content_id] = i.json._changed || []; }); } catch (e) {}\nfunction clean(s){ return String(s == null ? '' : s).replace(/[^\\x20-\\x7E\\n]/g, ' ').split(String.fromCharCode(96)).join('').replace(/[*~]/g, '').replace(/(^|\\n)#{1,6}\\s+/g, '$1').replace(/[ ]+\\n/g, '\\n').replace(/ {2,}/g, ' ').trim(); }\nfunction esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }\nfunction cut(s, n){ s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1).trim() + '...' : s; }\nreturn rows.map(function(r){\n  let slides = []; let thread = [];\n  try { slides = JSON.parse(r.ig_slides_json || '[]'); } catch (e) {}\n  try { thread = JSON.parse(r.threads_json || '[]'); } catch (e) {}\n  let b = {}; try { b = JSON.parse(r.brief_json || '{}'); } catch (e) { b = {}; }\n  const isEdit = !!t0.isRegen;\n  let t = isEdit ? '<b>CONTENT DIEDIT</b>' : '<b>CONTENT SIAP REVIEW</b>';\n  t += '\\n';\n  t += '<b>ID</b> <code>' + esc(r.content_id || '') + '</code>\\n';\n  t += '<b>Tanggal</b> ' + esc(r.date || '') + ' | <b>Format</b> ' + esc(r.format || '') + '\\n';\n  if (t0.topic) t += '<b>Topik</b> ' + esc(clean(t0.topic)) + '\\n';\n  if (b.hook) t += '<b>Hook</b> ' + esc(clean(b.hook)) + '\\n';\n  t += '<b>Caption</b>\\n' + esc(cut(clean(r.ig_caption || ''), 300)) + '\\n';\n  const fmt = String(b.format || r.format || 'single').toLowerCase();\n  if (fmt === 'carousel') { t += '<b>Slide</b> ' + slides.length + '\\n'; }\n  else if (fmt === 'thread') { t += '<b>Thread</b> ' + thread.length + '\\n'; }\n  else if (fmt === 'single') { t += '<b>Slide</b> 1\\n'; }\n  else { t += '<b>Slide</b> ' + slides.length + ' | <b>Thread</b> ' + thread.length + '\\n'; }\n  if (r.canva_edit_urls) t += '<b>Canva</b>\\n' + r.canva_edit_urls + '\\n';\n  if (r.error) t += '<b>Catatan</b> ' + esc(clean(r.error)) + '\\n';\n  if (isEdit) { const changed = patchMap[r.content_id] || []; t += '<b>Diubah</b> ' + esc(changed.length ? changed.join(', ') : 'tidak ada') + '\\n'; }\n  t += '\\n<b>Aksi</b>\\n';\n  t += '<code>/acc ' + esc(r.content_id || '') + '</code>\\n';\n  t += '<code>/regen ' + esc(r.content_id || '') + ' &lt;instruksi&gt;</code>\\n';\n  t += 'Semua perintah: /help';\n  return { json: { chatId: chatId, text: t } };\n});"
+      }
+    },
+    {
+      "id": "n_send",
+      "name": "Send Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        6560,
+        240
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "Z0cUAyunIqDTMyIS",
+          "name": "Telegram account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "connections": {
+    "Execute Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Start": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Read Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Sheets": {
+      "main": [
+        [
+          {
+            "node": "Read Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Config": {
+      "main": [
+        [
+          {
+            "node": "Read Briefs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Briefs": {
+      "main": [
+        [
+          {
+            "node": "Read Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Content": {
+      "main": [
+        [
+          {
+            "node": "Read Guidelines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Guidelines": {
+      "main": [
+        [
+          {
+            "node": "Read Insights",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Insights": {
+      "main": [
+        [
+          {
+            "node": "Pick Targets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick Targets": {
+      "main": [
+        [
+          {
+            "node": "Is Regen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Regen": {
+      "main": [
+        [
+          {
+            "node": "Patch Editor",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Prompts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Patch Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Patch Editor",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Patch Editor": {
+      "main": [
+        [
+          {
+            "node": "Apply Content Patch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply Content Patch": {
+      "main": [
+        [
+          {
+            "node": "Build Design Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Prompts": {
+      "main": [
+        [
+          {
+            "node": "Content LLM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Content Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Content LLM",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Content LLM": {
+      "main": [
+        [
+          {
+            "node": "Parse Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Content": {
+      "main": [
+        [
+          {
+            "node": "Build Design Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Design Prompt": {
+      "main": [
+        [
+          {
+            "node": "Has Design",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Design": {
+      "main": [
+        [
+          {
+            "node": "Design LLM",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Canva",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Design Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Design LLM",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Design LLM": {
+      "main": [
+        [
+          {
+            "node": "Parse Design",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Design": {
+      "main": [
+        [
+          {
+            "node": "Has Parsed Design",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Parsed Design": {
+      "main": [
+        [
+          {
+            "node": "Fetch Logo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Canva",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Logo": {
+      "main": [
+        [
+          {
+            "node": "Logo Base64",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Logo Base64": {
+      "main": [
+        [
+          {
+            "node": "Fetch CP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch CP": {
+      "main": [
+        [
+          {
+            "node": "CP Base64",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CP Base64": {
+      "main": [
+        [
+          {
+            "node": "Compose HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compose HTML": {
+      "main": [
+        [
+          {
+            "node": "To Binary HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "To Binary HTML": {
+      "main": [
+        [
+          {
+            "node": "Write HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write HTML": {
+      "main": [
+        [
+          {
+            "node": "Build Asset URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Asset URL": {
+      "main": [
+        [
+          {
+            "node": "Canva URL Import",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Canva URL Import": {
+      "main": [
+        [
+          {
+            "node": "Final Design",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Final Design": {
+      "main": [
+        [
+          {
+            "node": "Has Folder",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Clean Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Folder": {
+      "main": [
+        [
+          {
+            "node": "Move To Folder",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "No Canva": {
+      "main": [
+        [
+          {
+            "node": "Clean Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean Content": {
+      "main": [
+        [
+          {
+            "node": "Upsert Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Content": {
+      "main": [
+        [
+          {
+            "node": "Build Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Telegram": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jakarta"
+  },
+  "active": false
+}

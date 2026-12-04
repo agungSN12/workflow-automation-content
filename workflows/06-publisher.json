@@ -1,5 +1,5 @@
 {
-  "name": "04 - Canva Postiz Publisher",
+  "name": "06 - Publisher",
   "nodes": [
     {
       "id": "n_sched",
@@ -15,7 +15,7 @@
           "interval": [
             {
               "field": "cronExpression",
-              "expression": "*/15 6-21 * * *"
+              "expression": "*/10 * * * *"
             }
           ]
         }
@@ -136,7 +136,7 @@
         0
       ],
       "parameters": {
-        "jsCode": "const cfg = {};\n$('Read Config').all().forEach(function(i){ if (i.json.key) cfg[String(i.json.key).trim()] = i.json.value; });\nconst contents = $('Read Content').all().map(function(i){ return i.json; });\nconst schedules = $('Read Schedule').all().map(function(i){ return i.json; });\nfunction wib() { return new Date(Date.now() + 7 * 3600 * 1000); }\nfunction ymd(d) { return d.toISOString().slice(0, 10); }\nconst now = wib();\nconst today = ymd(now);\nconst minutes = now.getUTCHours() * 60 + now.getUTCMinutes();\nlet force = null;\ntry { const e = $('Execute Workflow Trigger').first().json; if (e && e.content_id) force = e; } catch (err) {}\nfunction schedFor(c) { return schedules.find(function(s){ return String(s.content_id) === String(c.content_id) || s.date === c.date; }); }\nfunction mediaOf(c) { try { const m = JSON.parse(c.media_json || '[]'); return Array.isArray(m) ? m : []; } catch (e) { return []; } }\nconst out = [];\nif (force) {\n  const c = contents.find(function(x){ return String(x.content_id) === String(force.content_id); });\n  if (c) {\n    const s = schedFor(c);\n    out.push({ json: { action: 'post', content_id: c.content_id, schedule_id: s ? s.schedule_id : '', date: c.date, platforms: c.platforms, ig_caption: c.ig_caption, thread: (function(){ try { return JSON.parse(c.threads_json || '[]'); } catch (e) { return []; } })(), media: mediaOf(c), type: 'now', dateIso: now.toISOString(), cfg: cfg, topic: s ? s.topic : '', forced: true, canva_design_ids: c.canva_design_ids || '', canva_mode: cfg.canva_mode || '', canva_api_base: cfg.canva_api_base || 'https://api.canva.com/rest/v1' } });\n  }\n} else {\n  contents.filter(function(c){ return c.date === today && c.status === 'approved'; }).forEach(function(c){\n    const s = schedFor(c);\n    if (s && s.status !== 'approved' && s.status !== 'published') return;\n    const late = minutes >= 615;\n    out.push({ json: { action: late ? 'miss' : 'post', content_id: c.content_id, schedule_id: s ? s.schedule_id : '', date: c.date, platforms: c.platforms, ig_caption: c.ig_caption, thread: (function(){ try { return JSON.parse(c.threads_json || '[]'); } catch (e) { return []; } })(), media: mediaOf(c), type: minutes >= 600 ? 'now' : 'schedule', dateIso: minutes >= 600 ? now.toISOString() : (today + 'T' + (cfg.posting_time || '10:00') + ':00+07:00'), cfg: cfg, topic: s ? s.topic : '', forced: false, canva_design_ids: c.canva_design_ids || '', canva_mode: cfg.canva_mode || '', canva_api_base: cfg.canva_api_base || 'https://api.canva.com/rest/v1' } });\n  });\n}\nif (!out.length) { return [{ json: { action: 'noop' } }]; }\nreturn out;"
+        "jsCode": "const cfg = {};\n$('Read Config').all().forEach(function(i){ if (i.json.key) cfg[String(i.json.key).trim()] = i.json.value; });\nconst contents = $('Read Content').all().map(function(i){ return i.json; });\nconst schedules = $('Read Schedule').all().map(function(i){ return i.json; });\nfunction mediaOf(c){ try { const m = JSON.parse(c.media_json || '[]'); return Array.isArray(m) ? m : []; } catch (e) { return []; } }\nfunction threadOf(c){ try { return JSON.parse(c.threads_json || '[]'); } catch (e) { return []; } }\nfunction fmtOf(c){ let f = String((c && c.format) || '').toLowerCase(); try { const b = JSON.parse((c && c.brief_json) || '{}'); if (b && b.format) f = String(b.format).toLowerCase(); } catch (e) {} return ['single','carousel','thread'].indexOf(f) >= 0 ? f : 'single'; }\nfunction platsOf(c){ return fmtOf(c) === 'thread' ? 'threads' : 'instagram'; }\nfunction contentOf(cid){ return contents.find(function(c){ return String(c.content_id) === String(cid); }) || null; }\nconst nowIso = new Date().toISOString();\nconst nowMs = Date.now();\nlet force = null;\ntry { const e = $('Execute Workflow Trigger').first().json; if (e && e.content_id) force = e; } catch (err) {}\nconst out = [];\nfunction pushPost(s, c, forced){\n  out.push({ json: { action: 'post', content_id: c.content_id, schedule_id: (s && s.schedule_id) || '', date: c.date || (s && s.date) || '', platforms: platsOf(c), ig_caption: c.ig_caption, thread: threadOf(c), media: mediaOf(c), type: 'now', dateIso: nowIso, cfg: cfg, topic: (s && s.topic) || '', canva_design_ids: c.canva_design_ids || '', canva_template_id: c.canva_template_id || '', chatId: String(cfg.telegram_chat_id || ''), forced: !!forced } });\n}\nif (force) {\n  const c = contentOf(force.content_id);\n  if (c) { const s = schedules.find(function(x){ return String(x.content_id) === String(c.content_id); }) || null; pushPost(s, c, true); }\n} else {\n  schedules.forEach(function(s){\n    if (String(s.status || '') !== 'approved') return;\n    if (s.posted_at) return;\n    if (!s.publish_at) return;\n    const pub = new Date(String(s.publish_at));\n    if (isNaN(pub.getTime())) return;\n    if (pub.getTime() > nowMs) return;\n    const c = contentOf(s.content_id);\n    if (!c) return;\n    if (String(c.status || '') !== 'approved') return;\n    pushPost(s, c, false);\n  });\n}\nif (!out.length) { return [{ json: { action: 'noop' } }]; }\nreturn out;"
       }
     },
     {
@@ -483,7 +483,7 @@
         60
       ],
       "parameters": {
-        "jsCode": "const due = $('Map Channels').all().map(function(i){ return i.json; }).filter(function(d){ return d.content_id; });\nconst sd = $getWorkflowStaticData('global');\nconst media = sd.media || [];\nconst out = [];\ndue.forEach(function(d, idx){\n  const imgs = media.filter(function(m){ return m.dueIndex === idx; }).map(function(m){ return { id: m.id, path: m.path }; });\n  const plats = String(d.platforms || '').split(',').map(function(s){ return s.trim().toLowerCase(); });\n  const igId = (d.channels && d.channels.instagram) || (d.cfg && d.cfg.instagram_integration_id) || '';\n  const thId = (d.channels && d.channels.threads) || (d.cfg && d.cfg.threads_integration_id) || '';\n  const posts = [];\n  const missing = [];\n  if (plats.indexOf('instagram') >= 0) { if (igId) { posts.push({ integration: { id: igId }, value: [{ content: d.ig_caption || '', image: imgs }], settings: { __type: 'instagram', post_type: 'post' } }); } else { missing.push('instagram'); } }\n  if (plats.indexOf('threads') >= 0) { if (thId) { const th = Array.isArray(d.thread) && d.thread.length ? d.thread : [d.ig_caption || '']; posts.push({ integration: { id: thId }, value: th.map(function(t){ return { content: t, image: [] }; }), settings: { __type: 'threads' } }); } else { missing.push('threads'); } }\n  if (missing.length) { out.push({ json: { build_error: 'Channel Postiz belum terhubung: ' + missing.join(', ') + ' (' + d.content_id + ')', content_id: d.content_id, chatId: (d.cfg && d.cfg.telegram_chat_id) || '', topic: d.topic || '' } }); return; }\n  if (!posts.length) { out.push({ json: { build_error: 'Tidak ada platform yang bisa diposting untuk ' + d.content_id, content_id: d.content_id, chatId: (d.cfg && d.cfg.telegram_chat_id) || '', topic: d.topic || '' } }); return; }\n  out.push({ json: { body: { type: d.type || 'schedule', shortLink: false, date: d.dateIso, tags: [], posts: posts }, content_id: d.content_id, schedule_id: d.schedule_id, cfg: d.cfg, chatId: (d.cfg && d.cfg.telegram_chat_id) || '', topic: d.topic || '' } });\n});\nreturn out;"
+        "jsCode": "const due = $('Map Channels').all().map(function(i){ return i.json; }).filter(function(d){ return d.content_id; });\nconst sd = $getWorkflowStaticData('global');\nconst media = sd.media || [];\nconst out = [];\ndue.forEach(function(d, idx){\n  const imgs = media.filter(function(m){ return m.dueIndex === idx; }).map(function(m){ return { id: m.id, path: m.path }; });\n  const plats = String(d.platforms || '').split(',').map(function(s){ return s.trim().toLowerCase(); });\n  const igId = (d.channels && d.channels.instagram) || (d.cfg && d.cfg.instagram_integration_id) || '';\n  const thId = (d.channels && d.channels.threads) || (d.cfg && d.cfg.threads_integration_id) || '';\n  const posts = [];\n  const missing = [];\n  if (plats.indexOf('instagram') >= 0 && imgs.length === 0) { out.push({ json: { build_error: 'Instagram butuh minimal 1 media (Canva kosong) untuk ' + d.content_id + '. Regenerate Canva dulu.', content_id: d.content_id, schedule_id: d.schedule_id, chatId: (d.cfg && d.cfg.telegram_chat_id) || '', topic: d.topic || '' } }); return; }\n  if (plats.indexOf('instagram') >= 0) { if (igId) { posts.push({ integration: { id: igId }, value: [{ content: d.ig_caption || '', image: imgs }], settings: { __type: 'instagram', post_type: 'post' } }); } else { missing.push('instagram'); } }\n  if (plats.indexOf('threads') >= 0) { if (thId) { const th = Array.isArray(d.thread) && d.thread.length ? d.thread : [d.ig_caption || '']; posts.push({ integration: { id: thId }, value: th.map(function(t){ return { content: t, image: [] }; }), settings: { __type: 'threads' } }); } else { missing.push('threads'); } }\n  if (missing.length) { out.push({ json: { build_error: 'Channel Postiz belum terhubung: ' + missing.join(', ') + ' (' + d.content_id + ')', content_id: d.content_id, chatId: (d.cfg && d.cfg.telegram_chat_id) || '', topic: d.topic || '' } }); return; }\n  if (!posts.length) { out.push({ json: { build_error: 'Tidak ada platform yang bisa diposting untuk ' + d.content_id, content_id: d.content_id, chatId: (d.cfg && d.cfg.telegram_chat_id) || '', topic: d.topic || '' } }); return; }\n  out.push({ json: { body: { type: d.type || 'schedule', shortLink: false, date: d.dateIso, tags: [], posts: posts }, content_id: d.content_id, schedule_id: d.schedule_id, cfg: d.cfg, canva_template_id: d.canva_template_id || '', chatId: (d.cfg && d.cfg.telegram_chat_id) || '', topic: d.topic || '' } });\n});\nreturn out;"
       }
     },
     {
@@ -529,7 +529,7 @@
         240
       ],
       "parameters": {
-        "jsCode": "const j = $input.first().json || {};\nconst text = 'POSTIZ GAGAL\\n\\n' + (j.build_error || 'unknown') + (j.topic ? '\\n' + j.topic : '');\nreturn [{ json: { chatId: j.chatId || '', text: String(text).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') } }];"
+        "jsCode": "function clean(s){ return String(s == null ? '' : s).replace(/[^\\x20-\\x7E\\n]/g, ' ').split(String.fromCharCode(96)).join('').replace(/[*~]/g, '').replace(/(^|\\n)#{1,6}\\s+/g, '$1').replace(/[ ]+\\n/g, '\\n').replace(/ {2,}/g, ' ').trim(); }\nfunction esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }\nfunction cut(s, n){ s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1).trim() + '...' : s; }\nconst j = $input.first().json || {};\nconst sd = $getWorkflowStaticData('global');\nconst key = String(j.content_id || j.schedule_id || j.build_error || 'err');\nconst now = Date.now();\nsd.alerted = sd.alerted || {};\nconst last = Number(sd.alerted[key] || 0);\nif (last && (now - last) < 3600000) { return []; }\nsd.alerted[key] = now;\nlet t = '<b>POSTIZ GAGAL</b>\\n';\nt += 'Error: ' + esc(j.build_error || 'unknown') + '\\n';\nif (j.topic) t += 'Topik: ' + esc(j.topic) + '\\n';\nt += '\\nSemua perintah: /help';\nreturn [{ json: { chatId: j.chatId || '', text: t } }];"
       }
     },
     {
@@ -556,7 +556,10 @@
           "id": "Z0cUAyunIqDTMyIS",
           "name": "Telegram account"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
     },
     {
       "id": "n_create",
@@ -601,7 +604,7 @@
         60
       ],
       "parameters": {
-        "jsCode": "let meta = {};\ntry { meta = $('Build Check').item.json; } catch (e) {}\nconst raw = $input.first().json || {};\nconst res = (raw && raw.body !== undefined) ? raw.body : raw;\nconst ts = new Date().toISOString();\nfunction pickList(x) {\n  if (Array.isArray(x)) return x;\n  if (x && Array.isArray(x.posts)) return x.posts;\n  if (x && Array.isArray(x.data)) return x.data;\n  if (x && (x.postId || x.postID || (x.id && x.integration))) return [x];\n  return [];\n}\nconst list = pickList(res);\nconst first = list[0] || {};\nlet err = (res && typeof res === 'object' && (res.message || res.error))\n  || (raw && raw.error && (raw.error.message || raw.error))\n  || (typeof res === 'string' ? res : '');\nif (!list.length && !err) err = 'Response Postiz tidak berisi postId';\nconst ok = list.length > 0 && !err;\nconst group = (res && (res.group || res.groupId)) || first.group || first.groupId || '';\nreturn [{ json: {\n  content_id: meta.content_id,\n  schedule_id: meta.schedule_id,\n  chatId: meta.chatId,\n  topic: meta.topic,\n  status: ok ? 'queued' : 'failed',\n  postiz_post_ids: ok ? JSON.stringify(list) : '',\n  postiz_group_id: ok ? group : '',\n  posted_at: ok ? ts : '',\n  updated_at: ts,\n  error: ok ? '' : String(err)\n} }];"
+        "jsCode": "let meta = {};\ntry { meta = $('Build Check').item.json; } catch (e) {}\nconst raw = $input.first().json || {};\nconst res = (raw && raw.body !== undefined) ? raw.body : raw;\nconst ts = new Date().toISOString();\nfunction pickList(x) {\n  if (Array.isArray(x)) return x;\n  if (x && Array.isArray(x.posts)) return x.posts;\n  if (x && Array.isArray(x.data)) return x.data;\n  if (x && (x.postId || x.postID || (x.id && x.integration))) return [x];\n  return [];\n}\nconst list = pickList(res);\nconst first = list[0] || {};\nlet err = (res && typeof res === 'object' && (res.message || res.error))\n  || (raw && raw.error && (raw.error.message || raw.error))\n  || (typeof res === 'string' ? res : '');\nif (!list.length && !err) err = 'Response Postiz tidak berisi postId';\nconst ok = list.length > 0 && !err;\nconst group = (res && (res.group || res.groupId)) || first.group || first.groupId || '';\nreturn [{ json: {\n  content_id: meta.content_id,\n  schedule_id: meta.schedule_id,\n  canva_template_id: meta.canva_template_id || '',\n  chatId: meta.chatId,\n  topic: meta.topic,\n  status: ok ? 'queued' : 'failed',\n  postiz_post_ids: ok ? JSON.stringify(list) : '',\n  postiz_group_id: ok ? group : '',\n  posted_at: ok ? ts : '',\n  updated_at: ts,\n  error: ok ? '' : String(err)\n} }];"
       }
     },
     {
@@ -614,7 +617,7 @@
         0
       ],
       "parameters": {
-        "jsCode": "const allowed = ['content_id','status','postiz_post_ids','postiz_group_id','posted_at','error','updated_at'];\nreturn $input.all().map(function(i){ const o = {}; allowed.forEach(function(k){ if (i.json[k] !== undefined) o[k] = i.json[k]; }); return { json: o }; });"
+        "jsCode": "const allowed = ['content_id','status','postiz_post_ids','postiz_group_id','posted_at','error','updated_at','canva_template_id'];\nreturn $input.all().map(function(i){ const o = {}; allowed.forEach(function(k){ if (i.json[k] !== undefined) o[k] = i.json[k]; }); return { json: o }; });"
       }
     },
     {
@@ -716,7 +719,7 @@
         400
       ],
       "parameters": {
-        "jsCode": "const j = $('Parse Result').first().json;\nconst cfg = ($('Build Posts').first().json || {}).cfg || {};\nconst NL = String.fromCharCode(10);\nlet t;\nif (j.status === 'failed') {\n  t = 'POSTIZ GAGAL' + NL + NL + j.content_id + NL + (j.topic || '') + NL + 'Status: failed';\n  if (j.error) t += NL + 'Error: ' + j.error;\n} else {\n  t = 'POSTIZ QUEUED' + NL + NL + j.content_id + NL + (j.topic || '') + NL + 'Status: ' + j.status;\n}\nreturn [{ json: { chatId: cfg.telegram_chat_id || j.chatId || '', text: String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') } }];"
+        "jsCode": "function clean(s){ return String(s == null ? '' : s).replace(/[^\\x20-\\x7E\\n]/g, ' ').split(String.fromCharCode(96)).join('').replace(/[*~]/g, '').replace(/(^|\\n)#{1,6}\\s+/g, '$1').replace(/[ ]+\\n/g, '\\n').replace(/ {2,}/g, ' ').trim(); }\nfunction esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }\nfunction cut(s, n){ s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1).trim() + '...' : s; }\nconst j = $('Parse Result').first().json;\nconst cfg = ($('Build Posts').first().json || {}).cfg || {};\nconst ok = j.status !== 'failed';\nlet t = ok ? '<b>POSTIZ QUEUED</b>' : '<b>POSTIZ GAGAL</b>';\nt += '\\n';\nt += '<b>Konten</b> <code>' + esc(j.content_id || '') + '</code>\\n';\nif (j.topic) t += '<b>Topik</b> ' + esc(j.topic) + '\\n';\nt += '<b>Status</b> ' + esc(j.status || '') + '\\n';\nif (!ok && j.error) t += '<b>Error</b> ' + esc(j.error) + '\\n';\nt += '\\nSemua perintah: /help';\nreturn [{ json: { chatId: cfg.telegram_chat_id || j.chatId || '', text: t } }];"
       }
     },
     {
@@ -743,7 +746,10 @@
           "id": "Z0cUAyunIqDTMyIS",
           "name": "Telegram account"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
     },
     {
       "id": "n_miss",
@@ -755,7 +761,7 @@
         140
       ],
       "parameters": {
-        "jsCode": "const rows = $('Select Due').all().map(function(i){ return i.json; }).filter(function(x){ return x.action === 'miss'; });\nif (!rows.length) { return [{ json: { chatId: '', text: '' } }]; }\nconst cfg = rows[0].cfg || {};\nlet t = 'TERLEWAT 10:15\\n\\nBelum diposting:\\n';\nrows.forEach(function(r){ t += '- ' + r.content_id + ' - ' + (r.topic || '') + '\\n  /post-content ' + r.content_id + '\\n'; });\nreturn [{ json: { chatId: cfg.telegram_chat_id || '', text: String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') } }];"
+        "jsCode": "function clean(s){ return String(s == null ? '' : s).replace(/[^\\x20-\\x7E\\n]/g, ' ').split(String.fromCharCode(96)).join('').replace(/[*~]/g, '').replace(/(^|\\n)#{1,6}\\s+/g, '$1').replace(/[ ]+\\n/g, '\\n').replace(/ {2,}/g, ' ').trim(); }\nfunction esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }\nfunction cut(s, n){ s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1).trim() + '...' : s; }\nconst rows = $('Select Due').all().map(function(i){ return i.json; }).filter(function(x){ return x.action === 'miss'; });\nif (!rows.length) { return [{ json: { chatId: '', text: '' } }]; }\nconst cfg = rows[0].cfg || {};\nlet t = '<b>TERLEWAT</b>\\n';\nrows.forEach(function(r){ t += '<code>' + esc(r.content_id || '') + '</code> ' + esc(r.topic || '') + '\\n'; });\nt += '\\nSemua perintah: /help';\nreturn [{ json: { chatId: cfg.telegram_chat_id || '', text: t } }];"
       }
     },
     {
@@ -782,7 +788,10 @@
           "id": "Z0cUAyunIqDTMyIS",
           "name": "Telegram account"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
     },
     {
       "id": "n_noop",
